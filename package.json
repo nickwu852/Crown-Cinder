@@ -1,0 +1,18 @@
+{
+  "name": "crown-and-cinder-realms",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Three animated fantasy chess environments and a self-contained offline gallery",
+  "scripts": {
+    "build": "node tools/build.cjs",
+    "test": "node tools/check.cjs",
+    "test:browser": "node tools/verify-browser.cjs",
+    "test:video": "node tools/verify-video.cjs",
+    "art:ui": "node tools/draw-ui.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1",
+    "pngjs": "7.0.0",
+    "sharp": "0.35.5"
+  }
+}

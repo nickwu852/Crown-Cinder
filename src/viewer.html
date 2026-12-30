@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en" data-world="0">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Crown &amp; Cinder • Three Realms</title>
+  <style>/*GALLERY_STYLES*/</style>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <linearGradient id="gilt" x1=".15" x2=".6" y2="1">
+        <stop stop-color="#fff4cd"/><stop offset=".41" stop-color="#e6b66b"/><stop offset=".62" stop-color="#fff1b3"/><stop offset="1" stop-color="#bd8041"/>
+      </linearGradient>
+      <symbol id="crown" viewBox="0 0 52 48">
+        <path d="M5 15l12 7L26 6l9 16 12-7-5 20q-16-6-32 0Z" fill="url(#gilt)"/>
+        <path d="M13 27l3 2q10-4 20 0l3-2 2-4-7 3-8-12-8 12-7-3Z" fill="#602333"/>
+        <path d="M26 14l5 9-5 7-5-7Z" stroke="#fff1bb" stroke-width="1.6" fill="#d24442"/>
+        <path d="M11 37q15-5 30 0v4q-15-5-30 0Z" fill="url(#gilt)"/>
+        <path d="M4 8l3 4-3 4-3-4Zm44 0 3 4-3 4-3-4Zm-22-8 3.5 5-3.5 5-3.5-5Z" fill="#ffeabe"/>
+      </symbol>
+      <symbol id="wood" viewBox="0 0 26 26"><path d="M13 24V9m0 12c-6-1-9-4-10-8 0-1 3-1 4-1-4-3-4-9 2-6 0-3 2-5 4-5s4 2 4 5c6-3 6 3 2 6 1 0 4 0 4 1-1 4-4 7-10 8Zm0-5 5-5m-5 5-5-5"/></symbol>
+      <symbol id="castle" viewBox="0 0 26 26"><path d="M4 3h4v4h3V3h4v4h3V3h4v7l-3 3 1 6 2 2v2H4v-2l2-2 1-6-3-3Zm2 8h14M6 19h14M7 13h12"/></symbol>
+      <symbol id="moon" viewBox="0 0 26 26"><path d="M22 16A10 10 0 0 1 10 3a10.4 10.4 0 1 0 12 13Z"/><path d="m18 2 1.5 4.5L24 8l-4.5 1.5L18 14l-1.5-4.5L12 8l4.5-1.5Z"/></symbol>
+      <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4q0-2 2-1l13 8q2 1 0 2L8 21q-2 1-2-1Z"/></symbol>
+      <symbol id="pause" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4h5v16H5zM14 4h5v16h-5z"/></symbol>
+      <symbol id="large" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+      <symbol id="small" viewBox="0 0 24 24"><path d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/></symbol>
+      <symbol id="save" viewBox="0 0 24 24"><path d="M5 15v5h14v-5M12 3v12m-5-5 5 5 5-5"/></symbol>
+      <symbol id="back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+      <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
+      <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12q4-7 10-7t10 7q-4 7-10 7T2 12Z"/><circle cx="12" cy="12" r="3.2"/></symbol>
+      <symbol id="shut" viewBox="0 0 24 24"><path d="M2 9q4 7 10 7t10-7M7 15l-2 3m7-2v4m5-5 2 3"/></symbol>
+      <symbol id="spark" viewBox="0 0 24 24"><path d="M10 3l2.5 7.5L20 13l-7.5 2.5L10 23l-2.5-7.5L0 13l7.5-2.5Zm9-2 1.4 3.6L24 6l-3.6 1.4L19 11l-1.4-3.6L14 6l3.6-1.4Z" fill="currentColor" stroke="none"/></symbol>
+    </defs>
+  </svg>
+  <main>
+    <header>
+      <h1><svg aria-hidden="true"><use href="#crown"/></svg> Crown <i>&amp;</i> Cinder</h1>
+      <nav aria-label="Realm">
+        <button data-realm="0" aria-pressed="true"><svg aria-hidden="true"><use href="#wood"/></svg>Whispering Wood</button>
+        <button data-realm="1" aria-pressed="false"><svg aria-hidden="true"><use href="#castle"/></svg>Highspire Citadel</button>
+        <button data-realm="2" aria-pressed="false"><svg aria-hidden="true"><use href="#moon"/></svg>Celestial Observatory</button>
+      </nav>
+    </header>
+    <div class="exhibit">
+      <section id="stage" aria-label="Animated realm">
+        <div class="rim">
+          <div class="screen">
+            <canvas id="painting" role="img" width="1672" height="941" hidden></canvas>
+            <canvas id="still" role="img" width="1672" height="941" hidden></canvas>
+            <span id="loading" role="status">Opening the realms…</span>
+          </div>
+          <b></b><b></b><b></b><b></b>
+        </div>
+        <div class="controls">
+          <button class="icon" id="toggle" aria-label="Play motion" disabled><svg aria-hidden="true"><use href="#play"/></svg></button>
+          <output id="elapsed" for="scrub" aria-live="off">0:00</output>
+          <input type="range" min="0" max="24" step="0.01" id="scrub" value="0" aria-label="Loop position" disabled>
+          <span class="endtime">0:24</span>
+          <span class="rule"></span>
+          <button class="icon" id="saveFrame" aria-label="Save frame as PNG" title="Save frame as PNG" disabled><svg aria-hidden="true"><use href="#save"/></svg></button>
+          <button class="icon" id="expand" aria-label="Full screen" title="Full screen"><svg aria-hidden="true"><use href="#large"/></svg></button>
+        </div>
+        <button id="return" aria-label="Exit full screen" title="Exit full screen"><svg aria-hidden="true"><use href="#small"/></svg></button>
+      </section>
+      <aside aria-label="Scene settings">
+        <section id="opponent">
+          <span class="portrait"><canvas id="opponentArt" width="180" height="180" aria-hidden="true"></canvas></span>
+          <div aria-live="polite">
+            <p id="level">Gentle</p>
+            <h2 id="rival">Pip</h2>
+            <p id="role">The Forest Guardian</p>
+          </div>
+        </section>
+        <div class="filigree" aria-hidden="true"><span>✦</span></div>
+        <section class="views">
+          <h3>Scene view</h3>
+          <div role="group" aria-label="View" class="options">
+            <button data-view="0" aria-pressed="false">Scenery</button>
+            <button data-view="1" aria-pressed="true">Encounter</button>
+            <button data-view="2" aria-pressed="false">Match</button>
+          </div>
+        </section>
+        <section class="hero">
+          <h3><label for="rank">Your evolution</label></h3>
+          <div class="selection">
+            <canvas id="heroArt" width="94" height="94" aria-hidden="true"></canvas>
+            <select id="rank"></select>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </div>
+        </section>
+        <section class="motion">
+          <h3>Motion layers</h3>
+          <div role="group" aria-label="Motion layers">
+            <button data-fx="0" aria-pressed="true"></button>
+            <button data-fx="1" aria-pressed="true"></button>
+            <button data-fx="2" aria-pressed="true"></button>
+            <button data-fx="3" aria-pressed="true"></button>
+          </div>
+        </section>
+      </aside>
+    </div>
+    <footer>
+      <p id="caption" aria-live="polite"></p>
+      <p class="keys"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> Realm <kbd>Space</kbd> Pause <kbd>F</kbd> Full screen</p>
+    </footer>
+    <div id="status" role="status" hidden></div>
+  </main>
+  <script>/*GALLERY_BUNDLE*/</script>
+</body>
+</html>
