@@ -155,6 +155,18 @@ function sprites(time,view,fx,level){
       }
     }
   }else{
+    // A small comet circles the bishop in Merlin's hand. The rear arc
+    // passes behind its stem. The 24-second loop closes after five orbits.
+    if(fx[3]){
+      for(let i=0;i<16;i++){
+        const b=5*a-i*.051,x=1093+83*cos(b),y=321+28*sin(b)-12*cos(b);
+        if(Math.abs(x-1093)<20&&sin(b)<0)continue;
+        const glow=(1-i/16)**2*(.84+.16*cos(13*a))*level;
+        light(x,y,i===0?7:1.9,1,b,glow,1,.78);
+      }
+      light(1388,188,9,1,a,.86*bump(f(t*6+.18))**5*level,1,.6);
+      light(1322,409,8,1,-a,.69*bump(f(t*5+.34))**4*level,1,.5);
+    }
     if(fx[3])for(let i=0;i<96;i++){
       let speed=1+floor(rnd()*3), depth=rnd(),seed=rnd(),s=rnd();
       let p=f(t*speed+seed);

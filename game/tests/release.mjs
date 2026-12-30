@@ -31,6 +31,16 @@ for(const entry of matching){
   assert.equal(await hashFile(original),await hashFile(other),entry.name)
 }
 const app=path.join(contents,'resources','app')
+const assets=[['score',8,'.ogg'],['art/sheets',7,'.png']]
+for(const [folder,count,ext] of assets){
+  const names=fs.readdirSync(path.join(repo,'game',folder)).filter(f=>f.endsWith(ext)).sort()
+  assert.equal(names.length,count)
+  assert.deepEqual(fs.readdirSync(path.join(app,folder)).sort(),names)
+  for(const name of names){
+    const original=path.join(repo,'game',folder,name)
+    assert.equal(await hashFile(original),await hashFile(path.join(app,folder,name)),name)
+  }
+}
 const pkg=JSON.parse(fs.readFileSync(path.join(app,'package.json'),'utf8'))
 assert.equal(pkg.productName,product)
 assert.equal(pkg.main,'main.cjs')
@@ -42,5 +52,5 @@ const {entries}=NtExecutableResource.from(exe)
 const vi=Resource.VersionInfo.fromEntries(entries)[0]
 assert.equal(vi.getStringValues({lang:1033,codepage:1200}).ProductName,product)
 assert.ok(Resource.IconGroupEntry.fromEntries(entries).length)
-console.log('Verified ZIP checksum,',items.length,'files, x64 launcher, version, icon and',matching.length,'unchanged Stockfish files')
+console.log('Verified ZIP checksum,',items.length,'files, x64 launcher, version, icon, 8 audio files, 7 sheets and',matching.length,'unchanged Stockfish files')
 console.log('Extracted at',contents)

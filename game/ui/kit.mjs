@@ -1,5 +1,5 @@
-import {Activity,Archive,ArrowDown,ArrowLeft,ArrowRight,ArrowUp,ArrowUpRight,Award,Book,BookOpen,BookOpenText,Brain,Calendar,CalendarDays,Castle,Check,CheckCheck,ChevronDown,ChevronLeft,ChevronRight,ChevronsLeft,ChevronsRight,ChevronsUp,CircleCheck,CircleHelp,CircleUser,Clock,CloudMoon,Compass,CornerUpLeft,Crown,Download,Ellipsis,ExternalLink,Eye,EyeOff,Fish,Flag,Flame,FolderOpen,Footprints,Gem,GraduationCap,History,Info,Keyboard,Lamp,Leaf,LibraryBig,Lightbulb,List,ListOrdered,Lock,LockKeyhole,Maximize,Menu,MessageCircle,MessageSquare,Moon,Mountain,NotebookText,Orbit,PanelRightOpen,Pause,Pencil,Play,Plus,Power,Puzzle,RefreshCw,Repeat,RotateCcw,RotateCw,Save,Search,Send,Settings,Settings2,Shield,ShieldCheck,Shuffle,SkipBack,SkipForward,Snowflake,Sparkles,Star,Sun,Sunrise,SunMoon,Sword,Swords,Target,Timer,Trophy,Undo2,User,Volume2,VolumeX,WandSparkles,Waves,X,Zap,BadgeCheck,HeartHandshake,Medal,Laptop,Monitor,FlaskConical,ChartNoAxesCombined,TableProperties,BookMarked,MapPin,Scan,Heart,CircleAlert,ChessPawn,ChessKnight} from 'lucide'
-const library={Activity,Archive,ArrowDown,ArrowLeft,ArrowRight,ArrowUp,ArrowUpRight,Award,Book,BookOpen,BookOpenText,Brain,Calendar,CalendarDays,Castle,Check,CheckCheck,ChevronDown,ChevronLeft,ChevronRight,ChevronsLeft,ChevronsRight,ChevronsUp,CircleCheck,CircleHelp,CircleUser,Clock,CloudMoon,Compass,CornerUpLeft,Crown,Download,Ellipsis,ExternalLink,Eye,EyeOff,Fish,Flag,Flame,FolderOpen,Footprints,Gem,GraduationCap,History,Info,Keyboard,Lamp,Leaf,LibraryBig,Lightbulb,List,ListOrdered,Lock,LockKeyhole,Maximize,Menu,MessageCircle,MessageSquare,Moon,Mountain,NotebookText,Orbit,PanelRightOpen,Pause,Pencil,Play,Plus,Power,Puzzle,RefreshCw,Repeat,RotateCcw,RotateCw,Save,Search,Send,Settings,Settings2,Shield,ShieldCheck,Shuffle,SkipBack,SkipForward,Snowflake,Sparkles,Star,Sun,Sunrise,SunMoon,Sword,Swords,Target,Timer,Trophy,Undo2,User,Volume2,VolumeX,WandSparkles,Waves,X,Zap,BadgeCheck,HeartHandshake,Medal,Laptop,Monitor,FlaskConical,ChartNoAxesCombined,TableProperties,BookMarked,MapPin,Scan,Heart,CircleAlert,ChessPawn,ChessKnight}
+import {Activity,Archive,ArrowDown,ArrowLeft,ArrowRight,ArrowUp,ArrowUpRight,Award,Book,BookOpen,BookOpenText,Brain,Calendar,CalendarDays,Castle,Check,CheckCheck,ChevronDown,ChevronLeft,ChevronRight,ChevronsLeft,ChevronsRight,ChevronsUp,CircleCheck,CircleHelp,CircleUser,Clock,CloudMoon,Compass,CornerUpLeft,Crown,Download,Ellipsis,ExternalLink,Eye,EyeOff,Fish,Flag,Flame,FolderOpen,Footprints,Gem,GraduationCap,History,Info,Keyboard,Lamp,Leaf,LibraryBig,Lightbulb,List,ListOrdered,Lock,LockKeyhole,Maximize,Menu,MessageCircle,MessageSquare,Moon,Mountain,NotebookText,Orbit,PanelRightOpen,Pause,Pencil,Play,Plus,Power,Puzzle,RefreshCw,Repeat,RotateCcw,RotateCw,Save,Search,Send,Settings,Settings2,Shield,ShieldCheck,Shuffle,SkipBack,SkipForward,Snowflake,Sparkles,Star,Sun,Sunrise,SunMoon,Sword,Swords,Target,Timer,Trophy,Undo2,User,Volume2,VolumeX,WandSparkles,Waves,Music2,ZoomIn,ZoomOut,X,Zap,BadgeCheck,HeartHandshake,Medal,Laptop,Monitor,FlaskConical,ChartNoAxesCombined,TableProperties,BookMarked,MapPin,Scan,Heart,CircleAlert,ChessPawn,ChessKnight} from 'lucide'
+const library={Activity,Archive,ArrowDown,ArrowLeft,ArrowRight,ArrowUp,ArrowUpRight,Award,Book,BookOpen,BookOpenText,Brain,Calendar,CalendarDays,Castle,Check,CheckCheck,ChevronDown,ChevronLeft,ChevronRight,ChevronsLeft,ChevronsRight,ChevronsUp,CircleCheck,CircleHelp,CircleUser,Clock,CloudMoon,Compass,CornerUpLeft,Crown,Download,Ellipsis,ExternalLink,Eye,EyeOff,Fish,Flag,Flame,FolderOpen,Footprints,Gem,GraduationCap,History,Info,Keyboard,Lamp,Leaf,LibraryBig,Lightbulb,List,ListOrdered,Lock,LockKeyhole,Maximize,Menu,MessageCircle,MessageSquare,Moon,Mountain,NotebookText,Orbit,PanelRightOpen,Pause,Pencil,Play,Plus,Power,Puzzle,RefreshCw,Repeat,RotateCcw,RotateCw,Save,Search,Send,Settings,Settings2,Shield,ShieldCheck,Shuffle,SkipBack,SkipForward,Snowflake,Sparkles,Star,Sun,Sunrise,SunMoon,Sword,Swords,Target,Timer,Trophy,Undo2,User,Volume2,VolumeX,WandSparkles,Waves,Music2,ZoomIn,ZoomOut,X,Zap,BadgeCheck,HeartHandshake,Medal,Laptop,Monitor,FlaskConical,ChartNoAxesCombined,TableProperties,BookMarked,MapPin,Scan,Heart,CircleAlert,ChessPawn,ChessKnight}
 
 export const esc = s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
   .replaceAll('"','&quot;').replaceAll("'",'&#39;')
@@ -25,9 +25,9 @@ export function colorDot(color){return `<span class="dot ${color}" aria-hidden="
 export function progress(ratio){return `<div class="bar"><i style="width:${Math.max(0,Math.min(100,ratio*100))}%"></i></div>`}
 export const thanks = 'Thank you to Tord Romstad, Marco Costalba, Joona Kiiski, Gary Linscott, and all the Stockfish developers and Fishtest volunteers.'
 export const titleArt = `<img class="wordmark" src="art/logo.png" alt="Crown &amp; Cinder" draggable="false">`
-const sheets=['knights','champions','rivals','legends']
+export const sheets=['knights','champions','rivals','legends']
 // Align sprites by their feet. A separate crop keeps portraits readable at 32 px.
-const cast=[
+export const cast=[
   [0,62,135,455,692,303,224], [0,555,79,958,692,818,249],
   [0,1033,47,1513,692,1376,273], [0,1586,31,2087,692,1946,288],
   [1,110,39,544,702,367,283], [1,655,36,1170,702,988,303],
@@ -49,7 +49,9 @@ export const figure=index=>`<span class="figure">${sprite(index,false)}</span>`
 export function actor(index,enemy=false){
   const [,x,,x1,,foot,height]=cast[index]
   const anchor=100*(foot-x)/(x1-x)
-  return `<div class="actor ${enemy?'enemy':'player'} actor-${index}" aria-hidden="true"><i></i>${sprite(index,false,
-    `height:${height*100/941}%;transform:translateX(-${anchor}%)`)}</div>`
+  return `<div class="actor ${enemy?'enemy':'player'} actor-${index}" data-actor="${index}" aria-hidden="true" style="--size:${height*100/941}%">
+    <i></i>${sprite(index,false,`height:var(--size);transform:translateX(-${anchor}%)`)}
+    <canvas width="640" height="512" hidden></canvas>
+  </div>`
 }
 export const range=length=>Array.from({length},(_,i)=>i)

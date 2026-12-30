@@ -3,7 +3,6 @@ import {boardMarkup} from './board.mjs'
 import {btn,icon,esc,portrait,label,formatTime,progress,pressed,tool} from './kit.mjs'
 import {fenAt,moveNumber,side,names} from '../domain/chess.mjs'
 import {shortMove,recurring} from '../domain/study.mjs'
-import {realms} from '../domain/kingdoms.mjs'
 
 const diagrams=new WeakMap()
 function diagram(item,index,game){
@@ -39,7 +38,7 @@ export function analysisStatus(s){
   if(!g.review)return `<div class="analysis-line"><span class="thinking">${icon('Sparkles',16)}Checking your moves ${job?job.count+' / '+job.total:''}</span>
     ${progress(job?.total?job.count/job.total:0)}</div>`
   const major=g.review.filter(r=>r.loss>.06).length
-  return `<div class="analysis-line"><span class="row">${icon('Check',15)}${g.review.length} of your moves reviewed</span>${major?btn('tab',major+' to revisit '+icon('ChevronRight',15),'link-btn','moments'):''}</div>`
+  return `<div class="analysis-line"><span class="row">${icon('Check',15)}${g.review.length} ${g.review.length===1?'move':'moves'} reviewed</span>${major?btn('tab',major+' to revisit '+icon('ChevronRight',15),'link-btn','moments'):''}</div>`
 }
 export function moveList(s,interactive=true){
   const {g,ply}=s
@@ -57,7 +56,7 @@ export function moveList(s,interactive=true){
   return `<div class="move-list ${interactive?'clickable':''}" data-scroll="moves">
     ${rows.join('')||'<span class="subtle">Moves will appear here.</span>'}</div>`
 }
-function moments(s){
+export function moments(s){
   const {db,g}=s
   const review=g.review||s.analysis.jobs.get(g.id)?.partial||[]
   const reports=[...review].sort((a,b)=>b.loss-a.loss||b.ply-a.ply)
@@ -79,32 +78,29 @@ function moments(s){
 export function chatStream(s){
   const {g,pending}=s
   const start=Math.max(0,g.chat.length-s.messageLimit)
-  const greeting=g.result?'Pick any move to replay it, or ask me about a move number. You can also play a different line on the board.':
-    'I can suggest a move, check an idea or explain a rule. Try “What if e4?” or “How do I castle?”'
+  const greeting='I can suggest a move, check an idea or explain a rule. Try “What if e4?” or “How do I castle?”'
   return `<div class="chat-stream" data-scroll="chat" role="log" aria-label="Merlin’s messages">
     ${start?btn('older',icon('ChevronLeft',15)+'Earlier messages','link-btn'):`<p class="opening-note">${greeting}</p>`}
     ${g.chat.slice(start).map((m,i)=>message(m,i+start,s)).join('')}
     ${pending.has(g.id)?'<div class="thinking">'+icon('Sparkles',15)+' Merlin is thinking…</div>':''}
   </div>`
 }
-export function chatPane(s,live=false){
+// Free entry is available only while asking for help in a live practice game.
+export function chatPane(s){
   const {g,pending}=s
-  const topics=live?['Best move','Explain last move','Opening']:['Key mistake','What did I do well?','Explain last move']
+  if(g.result||g.mode!=='practice')return ''
+  const topics=['Best move','Explain last move','Opening']
   const controls=`<div class="chat-footer">
     <div class="chips">${topics.map(q=>btn('ask',q,'chip',q,pending.has(g.id)?'disabled':'')).join('')}</div>
-    <form id="send-form"><input id="question" autocomplete="off" maxlength="300" aria-label="Message Merlin" placeholder="${live?'Ask about this position…':'Message Merlin…'}" value="${esc(s.drafts[g.id]||'')}">
+    <form id="send-form"><input id="question" autocomplete="off" maxlength="300" aria-label="Message Merlin" placeholder="Ask about this position…" value="${esc(s.drafts[g.id]||'')}">
       <button type="submit" class="send" ${label('Send message')} ${pending.has(g.id)?'disabled':''}>${icon('ArrowUp',19)}</button>
     </form>
   </div>`
-  const tabs=[['chat','MessageCircle','Chat'],['moments','Target','Lessons'],['moves','ListOrdered','Moves']]
-  const tab=live?'chat':s.tab
-  return `<section class="chat-panel panel ${live?'live':''}">
+  return `<section class="chat-panel panel live">
     <div class="chat-head">${portrait(11)}
-      <div><h2>Merlin</h2><small>${live?'Practice coach':realms[g.world].rival+' · '+(g.mode==='rated'?'Rated':'Practice')+' review'}</small></div>
-      ${live?tool('coach','X','Close coach'):tool('coach-help','CircleHelp','What can I ask?')}
+      <div><h2>Merlin</h2><small>Practice coach</small></div>
+      ${tool('coach','X','Close coach')}
     </div>
-    ${live?'':`<div id="analysis">${analysisStatus(s)}</div>
-      <div class="chat-tabs">${tabs.map(([id,ico,name])=>btn('tab',icon(ico,16)+name,'',id,pressed(tab===id))).join('')}</div>`}
-    ${tab==='moves'?moveList(s):tab==='moments'?moments(s):chatStream(s)+controls}
+    ${chatStream(s)}${controls}
   </section>`
 }

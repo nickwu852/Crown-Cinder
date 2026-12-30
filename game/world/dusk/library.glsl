@@ -109,6 +109,10 @@ void main(){
     c+=vec3(.097,.061,.04)*flicker(2.64)*strength*w;
   }
   if(switches.z>.5&&bbox(p,vec4(1146,-1,1306,251)))c=windowLight(p,c,masks(p).b);
+  if(switches.w>.5&&bbox(p,vec4(976.,232.,1211.,432.))){
+    float halo=gaussian(p-vec2(1093.,327.),vec2(48.,45.));
+    c+=vec3(.19,.117,.042)*halo*strength*(.6+.4*cos(5.*A));
+  }
   if(switches.w>.5&&bbox(p,vec4(545.,26.,1060.,517.))){
     float ray=gaussian(vec2(p.x+.74*p.y-1087.,0.),vec2(101.,1.))*smoothstep(36.,137.,p.y)*
       rev(431.,518.,p.y)*rev(1020.,1058.,p.x);

@@ -116,6 +116,7 @@ button .ico,.link-btn svg{flex-shrink:0}
 .actor-6{left:16.4%}
 .actor-5,.actor-3,.actor-2{left:15.4%}
 .actor-7,.actor-8{left:84.2%}
+body[data-page=match] .actor-10{left:86.2%}
 body[data-world="2"] .enemy{--anchor:83%}
 .actor>i{position:absolute;top:var(--floor);width:calc(var(--w)*.155);height:5.2%;transform:translate(-50%,-41%);background:radial-gradient(ellipse closest-side,#210e23b5,transparent)}
 .loading{display:grid;align-content:center;justify-items:center;height:100%}
@@ -131,3 +132,6 @@ body[data-world="2"] .enemy{--anchor:83%}
 ::-webkit-scrollbar-thumb{background:#ebe8ff31;border-radius:10px}
 ::-webkit-scrollbar-thumb:hover{background:#ecdcb056}
 ::-webkit-scrollbar-track{background:transparent}
+.actor canvas{position:absolute;left:0;bottom:calc(100% - var(--floor) - var(--size)*.15);height:calc(var(--size)*1.6);
+  transform:translateX(-50%);width:auto;pointer-events:none;filter:drop-shadow(0 4px 1px #26133242)}
+.actor.ready .sprite{visibility:hidden}

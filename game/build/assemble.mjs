@@ -53,6 +53,12 @@ export async function assemble(out=appPath){
     fs.copyFileSync(base('art',file+'.png'),dest(file==='icon'?'':'art',file+'.png'))
   for(const file of ['main.cjs','preload.cjs'])fs.copyFileSync(base('desktop',file),dest(file))
   fs.copyFileSync(base('ui/index.html'),dest('index.html'))
+  for(const folder of ['art/sheets','score']){
+    fs.mkdirSync(dest(folder),{recursive:true})
+    for(const file of fs.readdirSync(base(folder))){
+      if(/\.(png|ogg)$/.test(file))fs.copyFileSync(base(folder,file),dest(folder,file))
+    }
+  }
   write('Notices.txt',notices())
   write('package.json',JSON.stringify({name:'crown-and-cinder',productName:product,version,main:'main.cjs'}))
   write('world.js',scenery())

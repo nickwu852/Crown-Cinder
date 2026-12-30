@@ -16,7 +16,7 @@ export function seed(home,data){
 }
 export const read=home=>JSON.parse(fs.readFileSync(userFile(home),'utf8'))
 const win=process.platform==='win32'
-export async function launch(home=newHome(),gl=false){
+export async function launch(home=newHome(),gl=false,beforeTitle){
   const executablePath=path.join(repo,'dist','game-'+process.platform,win?product+'.exe':'crown-and-cinder')
   const app=await electron.launch({executablePath,
     args:[...(win?[]:['--no-sandbox','--disable-dev-shm-usage']),...(gl?['--enable-unsafe-swiftshader','--use-angle=swiftshader']:['--disable-webgl','--disable-gpu'])],
@@ -50,9 +50,33 @@ export async function launch(home=newHome(),gl=false){
       assert.deepEqual(requests,[],'The game never needs an HTTP request')
       assert.deepEqual(errors,[],'No renderer errors')
     }
+    await page.locator('#prologue,.welcome').first().waitFor()
+    if(beforeTitle)await beforeTitle({app,page,shot,dimensions})
+    else await page.evaluate(()=>document.getElementById('skip-credit')?.click())
     await page.locator('.welcome').waitFor()
+    await page.locator('#prologue').waitFor({state:'detached'})
     const profileDir=await app.evaluate(({app})=>app.getPath('userData'))
     assert.equal(profileDir,path.dirname(userFile(home)))
     return {app,page,click,control,move,square,wait,shot,home,dimensions,verify,errors}
   }catch(e){await app.close();throw e}
+}
+
+// Observe decoded clips in the test window without bypassing autoplay policy.
+export async function traceClips(page){
+  await page.evaluate(()=>{
+    window.clips=[]
+    const start=AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start=function(...args){
+      const res=start.apply(this,args)
+      if(this.buffer.duration<1)return res
+      const data=this.buffer.getChannelData(0)
+      let energy=0,code=0
+      for(let i=0;i<data.length;i+=97){energy+=data[i]**2;code+=data[i]}
+      const clip={seconds:this.buffer.duration,loop:this.loop,energy,code,channels:this.buffer.numberOfChannels,ended:false}
+      this.addEventListener('ended',()=>{clip.ended=true})
+      window.clips.push(clip)
+      window.audio=this.context
+      return res
+    }
+  })
 }

@@ -1,8 +1,8 @@
 # Crown & Cinder
 
-Play chess against four fantasy rivals, rise from Apprentice to Eternal Champion and learn from your own games with Merlin. The Windows app works offline and keeps your progress and conversations on your PC.
+Play chess against four fantasy rivals, grow from a wandering apprentice into a champion, and study your games with Merlin. The Windows app works offline and saves your journey on your PC.
 
-![Crown & Cinder on the opening screen with a credit to Stockfish](preview/Game-opening.webp)
+![Crown & Cinder in Merlin’s Moonlit Library](preview/Game-opening.webp)
 
 ## Play on Windows
 
@@ -33,18 +33,22 @@ See the [player guide](game/Start-Here.txt) for controls and saves, [desktop dev
 
 All opponents use the full native Stockfish 19 universal engine. Difficulty combines a search budget with skill settings. Pip and Ser Aldric occasionally choose a deliberately weaker move. Varkos gets full skill and up to three seconds per move on one thread. The targets are estimates for the in-game rating system. Strength varies by PC and time budget.
 
-**Practice** gives you takebacks and Merlin during the game. **Rated** locks coaching and takebacks until the result is final. Both include post-game review and PGN export.
+**Rated** is selected when you start the app. You play unassisted and receive a personal Elo update. **Practice** gives you takebacks and access to Merlin while you play. Resuming a game or choosing Rematch keeps its original rules. Both modes include full post-game review and PGN export.
+
+Each fighter has a resting stance, move and capture reactions, and two performances for each result. Choose **Replay ending** to watch the second take. Each of the four realms and the library has its own original music. Settings has separate controls for music, effects and animation.
 
 ![Rated game against Lyra with separate light and dark capture trays](preview/Game-captures.webp)
 
 ## Learn with Merlin
 
-The Moonlit Library offers replay, a chat about your moves, alternative lines and interactive challenges. Merlin uses Stockfish plus local chess rules and written explanations. Try “What did I do well?”, “Explain move 12” or “What if e4?” in a suitable position. Short searches can miss ideas.
+In the Moonlit Library, click one of the replies under **Merlin** or press its number. The choices follow the game, your current position and your previous answer. There is no typing in review. Ask what you did well, where you could improve or why the game ended. Choose a move for a plain-English explanation with an arrow on the board.
 
-![Merlin explains a rook promotion with an inline diagram and an arrow on the replay board](preview/Game-arrow.webp)
+Try another move on the board and choose **How good is my variation?** The original game stays intact. The **Journal** keeps past questions and answers, including conversations saved by earlier versions. Merlin uses Stockfish plus local chess rules and written explanations. Short searches can miss ideas.
+
+![Merlin explains a rook promotion above four dialogue choices, with an arrow on the board](preview/Game-arrow.webp)
 
 - **Lessons** includes ten starter positions and practice from your own reviews. Hint starts off. Switch it on for a nudge and two or three options. Show solution is always available.
-- **Journey** tracks an estimated personal Elo, seven armour sets, fifteen badges, a daily activity calendar and streak freezes.
+- **Journey** tracks personal Elo, seven armour sets, fifteen badges, a daily calendar and streak freezes. Open an earned knight to view, zoom or equip the character sheet. Locked forms appear in silhouette.
 - **Games** holds finished games and review conversations. You can also leave a game mid-turn and resume it later.
 
 ## Thank you, Stockfish
@@ -53,4 +57,4 @@ Thanks to Tord Romstad, Marco Costalba, Joona Kiiski, Gary Linscott, everyone wh
 
 **Settings → Support Stockfish** explains optional CPU volunteering. Only an explicit click opens the official guide in your browser. The game does not install a worker, use your PC for distributed testing, or submit any game or chat data. See the [Fishtest assessment](game/FISHTEST.md).
 
-The new artwork and the original gallery use OpenAI image tools for the scene and character assets. WebGL effects, chess pieces, menus and gameplay are rendered locally.
+The scene and character art was made with OpenAI image tools. The original music and three result cues were created with OpenAI Sound. The game renders the characters, WebGL effects, chess pieces and menus locally. All audio is included in the download.

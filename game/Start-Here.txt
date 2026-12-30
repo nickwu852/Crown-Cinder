@@ -1,5 +1,5 @@
 CROWN & CINDER
-Offline chess for one player
+Offline chess for one player   /   Version 1.1
 
 On Windows 10 or 11 x64, extract the entire ZIP to a folder, then open
 Crown & Cinder.exe. Keep the resources and other files next to it.
@@ -7,20 +7,36 @@ No installer, administrator access, account, subscription or internet
 connection is required to play. This independent build is unsigned.
 
 Play
-  Choose an opponent and a colour. Practice allows takebacks and help
-  during play. Rated affects your local Elo and unlocks coaching after
-  the game. Your first ten rated games are provisional. The estimate
+  After the Stockfish credit, enter the realms from Merlin's library.
+  Choose an opponent and a colour. Rated is selected on launch. It
+  affects your local Elo and unlocks coaching once the game ends.
+  Practice allows takebacks and questions while you play. Saved games
+  and rematches keep their original mode.
+  Your first ten rated games are provisional. The estimate
   only compares results against the four local difficulty settings.
   Click a piece and its destination or drag. To castle, move the king
   two squares. The game automatically saves after every move.
 
 Learn
   Open Review with Merlin after a match, or reopen it from Games.
-  Ask about a move, step through an example or move the pieces to
-  explore your own ideas. Lessons let you retry positions. Hint is off
-  by default. Turn it on for options or choose Show solution.
+  Choose a reply with the mouse or press its number (1 to 4). The
+  replies change as you explore the board. Use Read on or Page Down
+  for longer answers and Previous or Page Up to go back.
+  Select a turn under Moves. Show arrow illustrates the move.
+  Choose Play move to watch it, then Show arrow to see it again.
+  Move the pieces to try another line. Your original game stays safe.
+  The Journal stores earlier answers. Lessons let you retry positions.
+  Hint is off by default. Turn it on for two or three options, or
+  choose Show solution.
   Local coaching uses chess rules and Stockfish searches. Its short
   analysis can miss tactics. No ChatGPT service is used.
+
+Journey and sound
+  Your highest rating unlocks new forms. Open an earned character
+  sheet in Journey to zoom in or equip the armour for your next game.
+  A small banner appears at the top right when you earn a badge.
+  Each realm has its own music. Adjust the volume, sound effects and
+  animation in Settings. Replay ending shows an alternate performance.
 
 Controls
   F11 toggles full screen. F flips the board. Ctrl+Z takes back a turn
@@ -29,6 +45,8 @@ Controls
   Escape closes a panel, clears a selection or leaves the current screen.
 
 Saves
+  When upgrading, extract the new game to a fresh folder. Your existing
+  profile loads automatically under the same Windows account.
   Settings > Save folder opens your profile. Your games and conversations
   are in journey.json. The last save is in journey.previous.json.
   On Windows these files live in %APPDATA%\Crown and Cinder.

@@ -1,5 +1,6 @@
 import {Chess} from 'chess.js'
 import {chatPane,moveList} from './chat.mjs'
+import {reviewPane} from './library.mjs'
 import {boardMarkup,tray} from './board.mjs'
 import {btn,esc,icon,tool,portrait,pressed,cap,signed,colorDot} from './kit.mjs'
 import {realms,ranks} from '../domain/kingdoms.mjs'
@@ -53,7 +54,7 @@ export function match(s) {
         ${btn('resign',icon('Flag',16)+(g.moves.length?'Resign':'Cancel'),'plain resign')}
       </div>
     </div>
-    ${coachOpen?chatPane(s,true):`<div class="flank right panel">
+    ${coachOpen?chatPane(s):`<div class="flank right panel">
       <div class="split"><h3>${icon('ListOrdered',17)}Moves</h3><small>${cap(g.mode)}</small></div>
       ${moveList(s,false)}
     </div>`}
@@ -84,6 +85,9 @@ export function review(s) {
     <i></i>${tool('flip','Repeat','Flip board (F)')}
   </div>`
   const result=resultWord(g)
+  const tip=demo?.kind==='played'?
+    (arrow?'Press → to play the move. Choose Game to return to the replay.':'Choose Game to continue from this position.'):
+    reviewing?'Exploring a variation. Your saved game is unchanged.':'Move any piece on its turn to explore a different line.'
   return `<main class="tutor-room">
     <div class="review-table">
       <div class="review-title">
@@ -93,9 +97,9 @@ export function review(s) {
       </div>
       ${tableBoard(s,{arrow})}
       ${bar}
-      <p class="explore">${icon('Info',13)}${reviewing?'Exploring a variation. Your saved game is unchanged.':'Move any piece on its turn to explore a different line.'}</p>
+      <p class="explore">${icon('Info',13)}${tip}</p>
     </div>
-    ${chatPane(s)}
+    ${reviewPane(s)}
   </main>`
 }
 export function drill(s){

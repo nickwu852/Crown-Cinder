@@ -50,11 +50,13 @@ body:is([data-page=games],[data-page=journey],[data-page=lessons]):after{
 .armour{display:grid;grid-template-columns:repeat(7,1fr);gap:.65rem;margin-top:1.1rem}
 .armour button{display:flex;flex-direction:column;white-space:normal;gap:.65rem;padding:1.1rem .45rem;border:1px solid #ddc18f2b;border-radius:10px;background:#100d1d7a}
 .armour .figure{width:100%;height:min(9.5vw,8.9rem)}
-.armour button[aria-pressed=true]{border-color:#fac77d;background:#edb95414}
-.armour button[aria-pressed=true] small{color:#f5c780}
+.armour button.equipped{border-color:#fac77d;background:#edb95414}
+.armour button.equipped small{color:#f5c780}
 .armour b{font-size:.91rem;display:flex;align-items:center;min-height:2.2em}
-.armour button:disabled{opacity:.76}
-.armour button:disabled .figure{filter:saturate(.8)}
+.armour button:disabled{opacity:1;background:linear-gradient(165deg,#343048,#171528 86%);color:var(--muted)}
+.armour button:disabled .figure{background:radial-gradient(ellipse,#6961846b,transparent 74%)}
+.armour button:disabled .sprite{filter:brightness(0) drop-shadow(0 0 1px #000) drop-shadow(0 0 4px #aaa3c746)}
+.badge>.ico{margin-left:auto}
 .armour button:enabled:hover{background:#d6ac6a19}
 .armour small{display:flex;gap:.3rem;align-items:center}
 .badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.9rem;margin-top:1.3rem}

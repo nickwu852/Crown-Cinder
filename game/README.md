@@ -1,6 +1,6 @@
 # Desktop development
 
-Crown & Cinder is a single-player Windows x64 game built with Electron and chess.js. The interface, artwork, fonts, engine and coaching are local. Start with the [player guide](Start-Here.txt).
+Crown & Cinder is a single-player Windows x64 game built with Electron and chess.js. The interface, artwork, music, fonts, engine and coaching are local. Start with the [player guide](Start-Here.txt).
 
 ## Build
 
@@ -18,7 +18,7 @@ The output is `../dist/Crown-and-Cinder-Windows-x64.zip` and a companion `.sha25
 - `npm run package:linux -- --dir` prepares a Linux x64 test app at `../dist/game-linux`.
 - `npm test` runs rules, coaching, persistence and engine tests. Prepare the native assets for the current OS first so the real-engine test runs.
 - `node tests/release.mjs` independently unpacks the Windows ZIP and checks its checksum, launcher, included licenses and unmodified Stockfish files.
-- `npm run test:desktop` exercises the packaged desktop app with temporary profiles. This harness is intended for Linux x64 with a display or an Xvfb session. It includes graphics fallback tests, separate shader checks, scripted move sequences and a real engine. For example, use `xvfb-run -a -s "-screen 0 1920x1080x24" npm run test:desktop`. Test screenshots stay in the ignored `../work/checks` directory.
+- `npm run test:desktop` exercises the packaged desktop app with temporary profiles. This harness is intended for Linux x64 with a display or an Xvfb session. It checks the startup credit, music playback, graphics fallback, shaders, award queue, silhouettes, sheets, review dialogue, keyboard controls and scripted games with a real engine. For example, use `xvfb-run -a -s "-screen 0 2304x1380x24" npm run test:desktop`. Test screenshots stay in the ignored `../work/checks` directory.
 
 The Linux test-only launch arguments are confined to the test harness. The distributed game enables renderer sandboxing, context isolation and a restricted preload bridge. External requests from the renderer are blocked. Only explicit help actions can open the fixed project URLs in a system browser.
 
@@ -31,14 +31,30 @@ The Linux test-only launch arguments are confined to the test harness. The distr
 | `build/package.mjs` | Portable desktop bundle, launcher resources and ZIP |
 | `desktop/` | Window, IPC, profile recovery and one local engine process |
 | `domain/` | Rules, rating, history, coaching, grades and exercises |
-| `ui/` | Game views, board controls, diagrams, settings and sound effects |
+| `ui/` | Board controls, library dialogue, character sheets, award notifications and settings |
+| `ui/cast/` | Sprite masks, joint positions, animation timing, held items and result effects |
+| `score/` | Five local Ogg Vorbis loops and three short result cues |
 | `world/` | Shared WebGL renderer and the Kingdom of Ash and Moonlit Library effects |
-| `art/` | Title, icon, additional environments and character atlas |
+| `art/` | Title, icon, environments, character atlas and seven original character sheets |
 | `tests/` | Synthetic local fixtures, chess tests and desktop interaction checks |
 
 The game sends legal positions to the separate engine over UCI pipes. A game move takes priority over queued review requests. A search is time-, depth- and node-limited. Only one engine thread is used, with 64 MiB of hash memory. There is no pondering. During review, results are cached by search request. Closing the app terminates its own engine process.
 
 The four opponents share Stockfish 19. Gentle and Balanced use lower Skill Level settings, shorter searches and occasional random legal moves. Expert uses UCI limit strength. Hell uses full skill with a three-second cap. Exact values are in [kingdoms.mjs](domain/kingdoms.mjs).
+
+## Performance and sound
+
+Each combatant uses a fixed set of pivots and cutouts in the original atlas. A shared clock drives the canvas actor through idle, move, strike, recoil and the two takes for each ending. The board and scenery draw independently. Disabling animation holds a static pose and keeps the board playable.
+
+The Web Audio mixer reads only named local tracks through the preload bridge. It fades between scenes, softens the score under the result cue and suspends playback while the window is hidden. The loops last 96 seconds and use these tempos.
+
+| Location | Theme | BPM |
+| --- | --- | ---: |
+| Moonlit Library | By Lanternlight | 90 |
+| Whispering Wood | Acorn & Thistle | 90 |
+| Highspire Citadel | Above the Clouds | 100 |
+| Celestial Observatory | The Queen’s Orrery | 80 |
+| Kingdom of Ash | Embers at Rest | 90 |
 
 ## Progress and review
 
@@ -46,7 +62,11 @@ The local rating starts at 700. Rated results use `expected = 1 / (1 + 10^((oppo
 
 Ranks unlock permanently at peak ratings of 0, 800, 1000, 1200, 1400, 1650 and 1900. Each local calendar day can count once. Finish a game or solve a lesson to earn an active day. A resignation before eight half-moves counts toward rated results but does not add an active day. You start with one freeze and earn one every seven active days, up to two. Protected days keep the streak intact without increasing it.
 
-Merlin combines Stockfish position comparisons with chess-specific rules, templates, opening recognition and a local question parser. It can explain a move by number, evaluate legal ideas and display candidate continuations. It is a limited offline coach. Review grades approximate the impact of a move using short searches. The original game stays unchanged when you explore a variation. Exercises accept equivalent immediate mates, including underpromotions, and allow comparable alternatives in personal lessons.
+A fresh launch selects Rated, except when resuming an active game. Existing profiles keep their saved games, preferences and coaching notes. On upgrade, an earlier decision to mute effects also mutes the new music.
+
+Merlin combines Stockfish position comparisons, chess rules, written explanations and opening recognition. In the Moonlit Library, [dialogue.mjs](domain/dialogue.mjs) selects preset replies for the current position and checks each choice at selection time. The Journal reuses saved questions, move lines and notes. Only the live Practice coach accepts text input. The original game stays unchanged when you explore a variation.
+
+Review grades estimate the impact of a move using short searches. Exercises accept equivalent immediate mates, including underpromotions, and allow comparable alternatives in personal lessons.
 
 ## Distribution notes
 

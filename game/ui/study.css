@@ -168,14 +168,6 @@ body:is([data-page=review],[data-page=drill]):after{
   transform:translateX(calc((var(--left-width) - var(--coach-width)) / 2))
 }
 .battle .chat-panel.live{width:var(--coach-width);right:1.55vw}
-body[data-page=review]{--h:min(35vw,46vh);--w:min(62vw,82vh);--top:calc(var(--nav) - 4vh)}
-body[data-page=review] #scenery{left:calc(50% + min(9vw,12vh))}
-body[data-page=review] .chat-panel{height:70vh;margin-bottom:2.6vh}
-body[data-page=review] .tutor-room{--study-size:min(calc(100vh - var(--nav) - 12.8rem),50vw)}
-@media(max-height:790px){
-  body[data-page=review] .chat-panel{height:72vh;margin-bottom:2vh}
-  body[data-page=review] .tutor-room{--study-size:min(calc(100vh - var(--nav) - 11.9rem),50vw)}
-}
 @media(max-width:1080px){
   .battle:has(.chat-panel.live) .player-strip{gap:.35rem;padding:0 .48rem}
   .battle:has(.chat-panel.live) .capture .piece{width:1.27rem;height:1.27rem}

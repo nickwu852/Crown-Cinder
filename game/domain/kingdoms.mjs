@@ -41,8 +41,21 @@ export function fresh() {
     schema:1, name:'You', rating:700, peak:700, rated:0,
     days:{}, streak:0, longest:0, lastDay:null, freezes:1, earnedDays:0,
     games:[], active:null, awards:{}, drills:{}, reviewed:[], fishtestPromptSeen:false,
-    settings:{world:0,mode:'practice',side:'w',appearance:null,motion:true,sound:true,targets:true,coords:true,autoFreeze:true}
+    settings:{world:0,mode:'rated',side:'w',appearance:null,motion:true,sound:true,music:true,volume:40,
+      targets:true,coords:true,autoFreeze:true}
   }
+}
+
+// Start each visit with Rated selected. An unfinished match and a rematch
+// keep the original rules. Respect a 1.0 player's choice to mute all sound.
+export function openingSettings(db){
+  const settings=db.settings
+  const mode=db.active?.mode??'rated'
+  const changed=settings.mode!==mode||settings.music==null||settings.volume==null
+  settings.mode=mode
+  settings.music??=settings.sound
+  settings.volume??=40
+  return changed
 }
 
 // Calendar days use local wall time. Arithmetic happens at UTC noon so a

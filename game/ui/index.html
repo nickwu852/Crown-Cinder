@@ -11,7 +11,17 @@
 </head>
 <body>
   <div id="scenery" aria-hidden="true"><canvas width="1422" height="800" hidden></canvas></div>
-  <div id="app"><div class="loading"><img src="art/logo.png" alt="Crown &amp; Cinder"><p>Opening the gates…</p></div></div>
+  <div id="app"></div>
+  <section id="prologue" aria-labelledby="stockfish-credit">
+    <div>
+      <p>With gratitude to the creators of</p>
+      <h1 id="stockfish-credit">Stockfish 19</h1>
+      <p>Thank you to Tord Romstad, Marco Costalba, Joona Kiiski, Gary Linscott,<br>
+        the Stockfish developers and Fishtest volunteers<br>for making Crown &amp; Cinder possible.</p>
+    </div>
+    <button type="button" id="skip-credit" autofocus>Continue</button>
+  </section>
+  <aside id="achievements" popover="manual" role="status" aria-live="polite" aria-atomic="true"></aside>
   <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
   <div id="notice" role="status" hidden></div>
   <div id="unsaved" role="alert" hidden>Save failed. Check your disk space or export a backup in Settings before closing.</div>

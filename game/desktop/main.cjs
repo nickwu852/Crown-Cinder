@@ -32,6 +32,13 @@ function controls(){
     catch{event.returnValue=false}
   })
   register('chess:search',spec=>engine.search(spec))
+  // Permit only packaged game audio. Keep the renderer's network policy closed.
+  register('score:read',async track=>{
+    if(!['wood','citadel','stars','ash','library','win','draw','loss'].includes(track))
+      throw Error('Unknown track')
+    const buffer=await fs.promises.readFile(path.join(__dirname,'score',track+'.ogg'))
+    return buffer.buffer.slice(buffer.byteOffset,buffer.byteOffset+buffer.byteLength)
+  })
   register('journey:export',async(kind,text)=>{
     if(!['pgn','backup'].includes(kind)||typeof text!=='string')return false
     const pgn=kind==='pgn'
@@ -72,7 +79,7 @@ function open(){
     width:Math.min(1460,area.width),height:Math.min(930,area.height),
     minWidth:Math.min(900,area.width),minHeight:Math.min(565,area.height),
     center:true,show:false,autoHideMenuBar:true,
-    title:'Crown & Cinder',backgroundColor:'#0d0a18',icon:path.join(__dirname,'icon.png'),
+    title:'Crown & Cinder',backgroundColor:'#000000',icon:path.join(__dirname,'icon.png'),
     webPreferences:{preload:path.join(__dirname,'preload.cjs'),nodeIntegration:false,contextIsolation:true,
       sandbox:true,webSecurity:true,webviewTag:false,devTools:false,spellcheck:false}
   })

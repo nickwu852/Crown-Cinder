@@ -69,3 +69,56 @@ dialog[data-page=end]{width:31.5rem}
 .invite .link-btn:last-child{color:var(--gold)}
 dialog[data-page=fishtest]{width:min(40rem,90vw)}
 @media(max-height:720px){.end-card{gap:1.05rem;padding:1.4rem}}
+
+.settings .volume-control{display:flex;align-items:center;gap:.9rem;padding:0 .3rem .55rem 2.55rem}
+.volume-control input{appearance:auto;cursor:pointer;accent-color:var(--gold);flex:1;padding:0}
+.volume-control input:disabled{cursor:default}
+.volume-control:has(input:disabled){opacity:.48}
+.volume-control output{min-width:3.1rem;text-align:right;color:var(--cream)}
+.settings .setting{padding:.74rem .2rem}
+dialog[data-page=sheet]{width:min(92vw,calc((90vh - 11.3rem)*1.5),1152px);overflow:hidden;max-height:94vh}
+dialog[data-page=sheet] .dialog-head{height:5.05rem}
+dialog[data-page=sheet] .dialog-head small{display:block;color:var(--gold);margin-top:.16rem}
+.sheet-frame{width:100%;aspect-ratio:1.5;background:#060327;overflow:auto}
+.sheet-frame .zoom-sheet,.sheet-frame img{display:block;cursor:zoom-in;width:100%;height:auto}
+.sheet-frame .zoom-sheet:focus-visible{outline-offset:-4px}
+.sheet-frame.zoomed .zoom-sheet{cursor:zoom-out;width:180%}
+.sheet-frame .zoom-sheet:active{filter:none}
+.sheet-footer{height:5.55rem;display:flex;align-items:center;justify-content:space-between;padding:.6rem 1.35rem;border-top:1px solid var(--line)}
+.sheet-footer .gold:disabled{opacity:1;background:#3e3440;color:#ffde99;box-shadow:none;text-shadow:none;border-color:var(--rule)}
+.sheet-footer .gold:disabled:before{display:none}
+/* Keep the stage and both performers visible around the result. */
+dialog[data-page=end]::backdrop{
+  background:linear-gradient(90deg,#0804131c 18%,#08041387 33% 67%,#0804131c 82%);backdrop-filter:none
+}
+body:has(dialog[data-page=end][open]) .table,
+body:has(dialog[data-page=end][open]) .flank{transition:opacity .35s;opacity:.36}
+dialog[data-page=end] .end-card{gap:1.04rem;padding:1.65rem}
+dialog[data-page=end] .encore{justify-self:center;color:#e3d3fd}
+dialog[data-page=end] .prizes{gap:.42rem}
+@media(max-height:770px){
+  dialog[data-page=end] .end-card{gap:.7rem;padding:1.25rem}
+  dialog[data-page=end] .evolved{display:flex;align-items:center;justify-content:center}
+  dialog[data-page=end] .evolved .figure{height:5.7rem;width:4.8rem}
+  dialog[data-page=end] .prizes span{font-size:.79rem}
+  dialog[data-page=end] .invite{padding-top:.6rem}
+}
+#achievements{
+  position:fixed;inset:1rem 1rem auto auto;pointer-events:none;isolation:isolate;
+  margin:0;padding:0;border:0;color:var(--cream);background:none;overflow:visible;
+  width:clamp(16rem,21vw,21rem)
+}
+.achievement{
+  position:relative;display:flex;align-items:center;gap:.9rem;padding:.84rem 1.05rem;
+  border:1px solid #f7c875db;border-radius:12px;overflow:hidden;
+  background:radial-gradient(ellipse at left,#483044,#211b31 68%),#15101e;
+  box-shadow:0 6px 22px #13091c96,inset 0 0 0 3px #170e1980,inset 0 0 0 4px #faca6326;
+  animation:slide-award .43s cubic-bezier(.22,.91,.32,1.09) both
+}
+.achievement .seal{width:2.75rem;height:2.75rem;border-radius:50%;display:grid;place-items:center;flex:none;
+  color:var(--gold);border:1px solid #e3b26b8a;background:linear-gradient(130deg,#82533370,#211322);box-shadow:0 0 13px #ffc15532}
+.achievement small{display:block;letter-spacing:.095em;text-transform:uppercase;font-size:.68rem;font-weight:800;color:var(--gold)}
+.achievement b{display:block;margin-top:.17rem;font:650 1.09rem/1.23 var(--serif)}
+.achievement.leaving{animation:slide-away .32s ease-in both}
+@keyframes slide-award{from{transform:translateX(calc(100% + 2.6rem))}to{transform:none}}
+@keyframes slide-away{from{transform:none}to{transform:translateX(calc(100% + 2.6rem))}}

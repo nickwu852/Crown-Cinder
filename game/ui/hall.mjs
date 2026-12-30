@@ -1,4 +1,4 @@
-import {btn,tool,icon,esc,label,mark,portrait,figure,actor,progress,titleArt,thanks,pressed,cap,signed,formatDay,formatTime,colorDot,range} from './kit.mjs'
+import {btn,tool,icon,esc,label,mark,portrait,figure,actor,progress,titleArt,pressed,cap,signed,formatDay,formatTime,colorDot,range} from './kit.mjs'
 import {realms,ranks,rankFor,heroIndex,badges,dayKey,won,playerScore} from '../domain/kingdoms.mjs'
 import {side} from '../domain/chess.mjs'
 import {puzzles,recurring,practiceQueue} from '../domain/study.mjs'
@@ -29,26 +29,30 @@ export function header(s) {
   </header>`
 }
 export function welcome({db}){
+  const audible=db.settings.music&&db.settings.volume>0
   return `<main class="welcome">
-    ${castPair(heroIndex(db),3)}
-    <div class="welcome-title">${titleArt}</div>
-    <div class="welcome-actions">
-      ${btn('lobby',icon('Swords',24)+'Enter the realms','gold hero-cta','','autofocus')}
-      ${btn('settings',icon('Settings',16)+'Settings','link-btn')}
+    <div class="welcome-content">
+      <div class="welcome-title">${titleArt}</div>
+      <div class="welcome-actions">
+        ${btn('lobby',icon('Swords',24)+'Enter the realms','gold hero-cta','','autofocus')}
+        <div class="welcome-links">
+          ${btn('settings',icon('Settings',17)+'Settings','link-btn')}
+          <i></i>${btn('credits',icon('BookOpen',17)+'Credits','link-btn')}
+        </div>
+      </div>
     </div>
-    <div class="thanks">${mark('Powered by Stockfish 19')}
-      <p>${thanks}</p>
-      ${btn('credits','Credits &amp; licenses','link-btn')}
+    <div class="title-foot">
+      <small class="version">v${GAME_VERSION}</small>
+      ${btn('music',icon(audible?'Music2':'VolumeX',16)+'Music '+(audible?'on':'off'),'link-btn','',pressed(audible))}
     </div>
     ${btn('quit',icon('Power',17)+'Quit','quit')}
-    <small class="version">v${GAME_VERSION}</small>
   </main>`
 }
 export function lobby({db}){
   const active=db.active, {side:color,mode,world}=db.settings
   const player=active?.hero??heroIndex(db), rival=realms[world]
   const modes=`<div class="segment" role="group" aria-label="Game mode">
-    ${[['practice','BookOpen','Practice'],['rated','Trophy','Rated']].map(([id,ico,name])=>
+    ${[['rated','Trophy','Rated'],['practice','BookOpen','Practice']].map(([id,ico,name])=>
       btn('mode',icon(ico,17)+name,'',id,pressed(mode===id))).join('')}
   </div>`
   const colors=`<div class="segment" role="group" aria-label="Play as">
@@ -128,18 +132,26 @@ function rankList(db){
   const current=heroIndex(db)
   return `<section class="panel collection"><div class="split"><h3>${icon('Crown')} Knight evolutions</h3>
     ${btn('wear','Use highest rank','quiet','auto',pressed(db.settings.appearance===null))}
-  </div><p>Reach a rating once to keep the armour forever. Select any unlocked knight for your next game.</p>
+  </div><p>Reach a rating once to keep the armour. Open an unlocked character sheet to equip it.</p>
   <div class="armour">
-    ${ranks.map((r,i)=>btn('wear',`${figure(i)}<b>${r.name}</b>
-      <small>${db.peak<r.min?icon('Lock',13)+' '+r.min:current===i?icon('Check',13)+' Equipped':'Select'}</small>`,
-      '',i,pressed(i===current)+(r.min>db.peak?' disabled':'')+` title="${r.title} · ${r.min} Elo"`)).join('')}
+    ${ranks.map((r,i)=>{
+      const locked=db.peak<r.min
+      const caption=locked?icon('Lock',13)+' '+r.min:current===i?icon('Check',13)+' Equipped':icon('BookOpen',13)+' View sheet'
+      return btn('sheet',`${figure(i)}<b>${locked?'Unknown':r.name}</b><small>${caption}</small>`,
+        current===i?'equipped':'',i,locked?'disabled '+label('Locked until '+r.min+' Elo'):
+          'aria-haspopup="dialog" '+label(r.name+' · View character sheet'+(current===i?' · Equipped':'')))
+    }).join('')}
   </div></section>`
 }
 function honors(db){
   return `<section class="panel collection"><div class="split"><h3>${icon('Medal')} Badges</h3><small>${Object.keys(db.awards).length} / ${badges.length} earned</small></div>
-    <div class="badges">${badges.map(([id,name,desc,ico])=>`<div class="badge ${db.awards[id]?'earned':''}" title="${db.awards[id]||'Locked'}">
-      <span>${icon(ico,24)}</span><div><b>${name}</b><p>${desc}</p></div>${db.awards[id]?icon('Check',15):''}
-    </div>`).join('')}</div></section>`
+    <div class="badges">${badges.map(([id,name,desc,ico])=>{
+      const secret=!db.awards[id]&&['ash','elite'].includes(id)
+      return `<div class="badge ${db.awards[id]?'earned':''}" title="${db.awards[id]||'Locked'}">
+        <span>${icon(ico,24)}</span><div><b>${name}</b><p>${secret?'Secret achievement':desc}</p></div>
+        ${db.awards[id]?icon('Check',15):secret?icon('LockKeyhole',15):''}
+      </div>`
+    }).join('')}</div></section>`
 }
 export function journey({db,month}){
   const current=rankFor(db.peak), next=ranks[current+1], wins=db.games.filter(won).length
@@ -153,7 +165,7 @@ export function journey({db,month}){
           <div class="row">${portrait(heroIndex(db),'big')}<div><small>${esc(db.name)} · Highest rank</small><h2>${ranks[current].name}</h2></div></div>
           <div class="rating-line"><strong>${db.rating}</strong><span>Personal Elo ${db.rated<10?'· Provisional '+db.rated+'/10':''}</span></div>
           ${progress(next?(db.peak-ranks[current].min)/(next.min-ranks[current].min):1)}
-          <div class="split"><small>Peak ${db.peak}</small><small>${next?next.name+' · '+next.min:'All evolutions unlocked'}</small></div>
+          <div class="split"><small>Peak ${db.peak}</small><small>${next?'Next evolution · '+next.min:'All evolutions unlocked'}</small></div>
           ${eloChart(db)}
         </section>
         <section class="panel stats">${stat(db.streak,'Day streak','Flame')}${stat(db.longest,'Best streak','Trophy')}${stat(db.games.length,'Games','Swords')}${stat(wins,'Wins','Crown')}</section>
