@@ -1,0 +1,100 @@
+import {icon,esc,btn,portrait,tool,figure,thanks,signed,cap,mark,pressed} from './kit.mjs'
+import {ranks,realms,playerScore} from '../domain/kingdoms.mjs'
+import {resultWord} from './hall.mjs'
+import {promoChoices} from './board.mjs'
+
+function settings(db){
+  const toggle=(id,name,copy,ico)=>btn('setting',`${icon(ico,21)}<span><b>${name}</b><small>${copy}</small></span><i></i>`,'setting',id,pressed(db.settings[id]))
+  return `<div class="settings">
+    <label for="name">Your name</label>
+    <form id="name-form"><input id="name" type="text" maxlength="22" value="${esc(db.name)}" autocomplete="off" required>
+    <button class="plain" type="submit">Save</button></form>
+    ${toggle('sound','Sound effects','Piece moves, captures and check.','Volume2')}
+    ${toggle('motion','Animation','Scenery and piece movement.','Waves')}
+    ${toggle('targets','Show legal moves','Mark destinations for the selected piece.','Target')}
+    ${toggle('coords','Board coordinates','Label the ranks and files.','TableProperties')}
+    ${toggle('autoFreeze','Automatic streak freeze',db.freezes+' available. Spend one to protect a missed day.','Snowflake')}
+    <div class="setting-actions">
+      ${btn('fullscreen',icon('Maximize',16)+' Full screen · F11','plain')}
+      ${btn('controls',icon('Keyboard',16)+' Controls','plain')}
+      ${btn('backup',icon('Download',16)+' Export backup','plain')}
+      ${btn('open',icon('FolderOpen',16)+' Save folder','plain','profile')}
+      ${btn('fishtest',icon('Fish',16)+' Support Stockfish','plain')}
+      ${btn('credits',icon('HeartHandshake',16)+' Credits','plain')}
+      ${btn('quit',icon('Power',16)+' Quit game','plain')}
+    </div>
+    <small>v${GAME_VERSION} · Saves, reviews and chat stay on this device.</small>
+  </div>`
+}
+function credits(){
+  return `<div class="copy"><div class="thanks-title">${icon('Fish',30)}Stockfish 19</div>
+    <p>${thanks}</p>
+    <p>We also thank Yu Nasu, Motohiro Isozaki and Hisayori Noda for their work on NNUE, and the Leela Chess Zero community for training data.</p>
+    <p>Stockfish runs separately on your computer. Its original source, contributor lists and GNU GPL version 3 license are included with this game.</p>
+    <div class="row wrap">
+      ${[['folder','Engine folder'],['source','Source'],['license','GPLv3'],['credits','CPU contributors']].map(([id,name])=>btn('open',name+' '+icon('FolderOpen',15),'plain',id)).join('')}
+    </div>
+    <div class="split callout"><span><b>Stockfish project</b><small>Opens in your web browser</small></span>
+      ${btn('open',icon('ExternalLink',16)+' Visit','outline','stockfish')}</div>
+    ${btn('fishtest',icon('Fish',16)+' About volunteering with Fishtest','link-btn')}
+    <p>Built with chess.js, Electron, Lucide, Cinzel, Lora and DM Sans. Crown &amp; Cinder is an independent project.</p>
+    ${btn('open','Third-party notices '+icon('FolderOpen',15),'link-btn','notices')}
+  </div>`
+}
+function result(s){
+  const {g,db}=s
+  const evolved=g.afterRank>g.beforeRank
+  return `<div class="end-card">
+    ${mark(g.result.reason+' · '+cap(g.mode))}
+    <h1 id="dialog-title" class="${resultWord(g)}">${resultWord(g)}</h1>
+    ${evolved?`<div class="evolved">${figure(g.afterRank)}<b>You reached ${ranks[g.afterRank].name}!</b></div>`:
+      `<div class="end-players">${portrait(g.hero,'big')}<span>${playerScore(g)===.5?'½ – ½':playerScore(g)===1?'1 – 0':'0 – 1'}</span>${portrait(7+g.world,'big')}</div>`}
+    <p>${g.mode==='rated'?`Personal Elo · ${g.ratedBefore} → <b>${g.ratedAfter} (${signed(g.delta)})</b>`:'Practice · Your rating stays at '+db.rating}</p>
+    ${g.earned?.length?'<div class="prizes">'+g.earned.map(b=>'<span>'+icon(b.icon,16)+b.name+'</span>').join('')+'</div>':''}
+    ${btn('review',portrait(11)+'Review with Merlin','gold',g.id,'autofocus')}
+    <div class="row">${btn('lobby','Play hall','plain')}${btn('rematch',icon('Repeat',15)+' Rematch','plain')}</div>
+    ${s.invite?`<div class="invite"><p>Want to help test future versions of Stockfish with spare CPU time?</p>
+      <div class="row">${btn('decline','No thanks','link-btn')}${btn('fishtest',icon('Fish',16)+' How it works','link-btn')}</div></div>`:''}
+  </div>`
+}
+const help={
+  fishtest:['Support Stockfish',`<p><b>Volunteering is optional.</b> Fishtest runs separate computer games to compare proposed changes to Stockfish. It doesn’t train on your matches or Merlin chats.</p>
+    <h3>Before you opt in</h3>
+    <ul><li>The Windows worker GUI is an independent, unsigned beta linked by Stockfish. It requires a Fishtest account and an internet connection. Setting up MSYS2 may require administrator permission.</li>
+    <li>The worker downloads, compiles and runs test code and sends test results to Fishtest. Use only a PC you have permission to use.</li>
+    <li>Testing uses CPU time, memory, bandwidth and electricity. It can make your PC warmer and affect performance.</li></ul>
+    <p>If you decide to contribute, follow Stockfish’s guide. Start with one CPU core. Set limits and start or stop testing in the separate worker. Closing this game won’t stop it.</p>
+    <p>Opening the guide only opens your browser. Crown &amp; Cinder never installs or runs the worker.</p>
+    <div class="row confirm">${btn('close','No thanks','plain','','autofocus')}${btn('guide','Open official guide '+icon('ExternalLink',16),'outline')}</div>`],
+  ratings:['Personal Elo',`<p>Your estimate starts at 700. Each rated game compares your result with the expected result for that opponent. An upset earns more points than beating a lower-rated rival. A draw can gain or lose points.</p>
+    <p>The first ten games are provisional. Rating changes get smaller as you play more games. Practice games, lessons and post-game review have no effect.</p>
+    <p>The four opponent estimates are starting assumptions. Use this number to follow your progress here. It has no official standing on FIDE, Chess.com or Lichess.</p>
+    <p>Your peak rating unlocks new armour. Finishing a match or solving a challenge keeps your streak alive. Resigning before eight half-moves still counts for rating but gives no active day.</p>`],
+  levels:['Choose your challenge',realms.map(r=>`<div class="level-info">${portrait(7+r.id)}<div><b>${r.rival} · ${r.level} · ~${r.rating}</b><p>${r.description}</p></div></div>`).join('')+`<p>These are approximate local rating targets. All opponents use the full Stockfish 19 engine. Pip and Ser Aldric sometimes make deliberate errors.</p>${btn('ratings','How personal Elo works '+icon('ArrowRight',15),'link-btn')}`],
+  'coach-help':['Ask Merlin',`<p>Merlin is an offline chess coach. It combines Stockfish analysis with chess rules and written explanations. Short searches can miss tactics.</p>
+    <ul><li>“What did I do well?” or “Where did I go wrong?”</li><li>“Explain move 12” or “What does Nf3 mean?”</li><li>“What if e4?” in a position where e4 is legal.</li><li>“Who is ahead?” or “Why did I lose?”</li></ul>
+    <p>Choose a diagram to see the suggested move on your board. Use the arrows to step through it. Select <b>Game</b> to return to the original moves.</p>
+    <p>Open <b>Lessons</b> for another try. Hint starts off. Turn it on for two or three choices.</p>`],
+  controls:['How to play',`<p>Click a piece and its destination, or drag and release. Move your king two squares to castle. When a pawn reaches the last rank, choose the piece you want.</p>
+    <p>Use Tab to reach the board, the arrow keys to move focus and Enter or Space to select squares. Escape clears the selection.</p>
+    <ul><li><b>F</b> flips the board.</li><li><b>Ctrl + Z</b> undoes your last turn in practice.</li><li><b>F11</b> switches full screen on and off.</li><li>In review, <b>← →</b> step through moves when the board is unfocused. <b>Home</b> and <b>End</b> jump to either end.</li></ul>
+    <p>The game saves after every move. Use <b>Leave &amp; save</b> to continue later. Finish your current game before starting another.</p>`]
+}
+export function dialog(s,id){
+  if(id==='end')return result(s)
+  let [title,body]=help[id]||[]
+  if(id==='settings'){title='Settings';body=settings(s.db)}
+  if(id==='credits'){title='Credits & licenses';body=credits()}
+  if(id==='promote'){
+    title='Promote your pawn'
+    body='<div class="promotion">'+promoChoices(s.promotions)+'</div>'
+  }
+  if(id==='resign'){
+    const g=s.db.active
+    title='Resign this game?'
+    body=`<p>${realms[g.world].rival} will win. ${g.mode==='rated'?'This will affect your personal Elo.':'Your rating stays the same.'} You can review the moves with Merlin afterwards.</p>
+    <div class="row confirm">${btn('close','Keep playing','plain','','autofocus')}${btn('confirm-resign',icon('Flag',16)+' Resign','danger')}</div>`
+  }
+  return `<div class="dialog-head"><h2 id="dialog-title">${esc(title)}</h2>${tool('close','X','Close')}</div>
+    <div class="dialog-body ${help[id]?'copy':''}">${body}</div>`
+}

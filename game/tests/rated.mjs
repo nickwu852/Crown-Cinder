@@ -1,0 +1,113 @@
+import {strict as assert} from 'node:assert'
+import {newHome,seed,launch,read} from './launch.mjs'
+import {fresh} from '../domain/kingdoms.mjs'
+import {fixture,promotion} from './fixtures.mjs'
+
+// Restore a rated game one move before a rook underpromotion. This also
+// checks the handoff between a real final move, progress and Merlin.
+const home=newHome()
+const profile=fresh()
+profile.rating=profile.peak=785
+seed(home,fixture(promotion,{db:profile}).db)
+{
+  const {app,page,click,control,move,wait,shot,verify}=await launch(home)
+  try{
+    await click('lobby')
+    await click('resume')
+    assert.equal(await control('undo').count(),0)
+    assert.equal(await control('coach').count(),0)
+    await page.keyboard.press('Control+z')
+    assert.equal(read(home).active.moves.length,20)
+    await move('e7f8r')
+    await wait('.end-card')
+    const db=read(home)
+    assert.equal(db.games[0].moves.at(-1).san,'exf8=R#')
+    assert.equal(db.rated,1)
+    assert.ok(db.rating>=800)
+    assert.equal(db.games[0].afterRank,1)
+    await shot('evolution')
+    await click('decline')
+    await click('review')
+    await wait('.takeaway')
+    await click('ask','What did I do well?')
+    await page.locator('.message:not(.self) .diagram').nth(1).waitFor()
+    const last=page.locator('.message').last()
+    assert.match(await last.innerText(),/e7 to f8.*rook.*rook/)
+    assert.match(await last.innerText(),/exf8=R#/)
+    assert.doesNotMatch(await last.innerText(),/exf8=Q/)
+    await shot('rook-mate')
+    await last.locator('.diagram').click()
+    await wait('#board .arrow')
+    await click('seek','next')
+    assert.equal(await page.locator('[data-square=f8] .piece.w.type-r').count(),1)
+    await click('mainline')
+    await click('tab','moves')
+    await click('step',1)
+    await move('d7d5')
+    assert.match(await page.locator('.review-title').innerText(),/variation/)
+    assert.deepEqual(read(home).games[0].moves,db.games[0].moves)
+    await click('mainline')
+    await click('tab','chat')
+    await page.locator('#question').fill('What does exf8=R# mean?')
+    await page.locator('#question').press('Enter')
+    await page.getByText('=R means the pawn becomes a rook',{exact:false}).waitFor()
+    await click('back')
+    await click('journey')
+    await control('wear','0').click()
+    assert.equal(read(home).settings.appearance,0)
+    await control('wear','auto').click()
+    assert.equal(read(home).settings.appearance,null)
+    await click('lobby')
+    await click('world',3)
+    await click('color','b')
+    await click('play')
+    await page.locator('.status').filter({hasText:'Your move'}).waitFor()
+    assert.equal(read(home).active.mode,'rated')
+    assert.equal(read(home).active.moves.length,1)
+    assert.equal(await page.locator('#board .square').first().getAttribute('data-square'),'h1')
+    await shot('varkos')
+    console.log('PGN move intact, live rated restrictions, rook mate explanation, evolution, free variation and Varkos opening passed')
+    verify()
+  }finally{await app.close()}
+}
+{
+  const before=read(home)
+  const {app,click,page,control,wait,verify}=await launch(home)
+  try{
+    await click('lobby')
+    await click('resume')
+    assert.deepEqual(read(home).active,before.active)
+    assert.equal(await control('coach').count(),0)
+    await click('resign')
+    await click('confirm-resign')
+    assert.equal(await control('fishtest').count(),0)
+    await click('review')
+    await wait('.takeaway')
+    await click('back')
+    await click('games')
+    await control('review').last().click()
+    assert.ok((await page.locator('.diagram').count())>=3)
+    console.log('Relaunch restored moves, rated state, dismissal and chat')
+    verify()
+  }finally{await app.close()}
+}
+{
+  const {db}=fixture('f3 e5 g4',{world:3})
+  const home=newHome()
+  seed(home,db)
+  const {app,click,wait,verify}=await launch(home)
+  try{
+    await click('lobby')
+    await click('resume')
+    await wait('.end-card')
+    const result=read(home).games[0]
+    assert.equal(result.result.winner,'b')
+    assert.equal(result.result.reason,'Checkmate')
+    assert.equal(result.moves[3].san,'Qh4#')
+    await click('review')
+    await wait('.takeaway')
+    assert.equal(read(home).games[0].review[1].allowedMate,1)
+    console.log('Real engine checkmate and automatic coaching after a loss passed')
+    verify()
+  }finally{await app.close()}
+}

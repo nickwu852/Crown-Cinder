@@ -1,0 +1,99 @@
+body:is([data-page=games],[data-page=journey],[data-page=lessons]):after{
+  background:linear-gradient(0deg,#0d0a17 0%,#100e1cef 40%,#0f0b1ebe 92%),linear-gradient(90deg,#0e0d1933,transparent)
+}
+.scroll-page{height:calc(100vh - var(--nav));overflow-y:auto;overscroll-behavior:contain}
+.folio{width:min(92vw,75rem);margin:0 auto;padding:clamp(1.7rem,4vh,3.5rem) .75rem 3.5rem}
+.page-title{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1.75rem}
+.page-title h1{font-size:2.25rem;text-shadow:0 2px 12px #050410}
+.page-title p{margin-top:.5rem;color:#ddd5e7}
+.page-title .plain{background:#1c1429ab}
+.journey-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
+.profile-stack{display:flex;flex-direction:column;gap:1rem}
+.rank-panel,.calendar,.collection{padding:1.5rem}
+.rank-panel{flex:1;position:relative;overflow:hidden;background:radial-gradient(ellipse at 5% 0,#56406a55,transparent 62%),var(--panel-bg)}
+.rank-panel .row{gap:1rem}
+.rank-panel h2{font-size:1.7rem;line-height:1.42}
+.rating-line{display:flex;gap:.85rem;align-items:baseline;margin:1rem 0 .7rem}
+.rating-line strong{font-size:2.2rem;line-height:1;color:var(--gold)}
+.rating-line span,.rank-panel .split{font-size:.95rem;color:#d6ccdf}
+.rank-panel .split{margin-top:.5rem}
+.chart{color:var(--gold);display:block;margin:1.2rem 0 .3rem;width:100%;height:6.5rem}
+.empty-chart{display:flex;flex-direction:column;gap:.6rem;align-items:center;justify-content:center;text-align:center;
+  color:#b6a9c0;border:1px dashed #e9d7fa22;border-radius:9px;margin-top:1.1rem;min-height:6.5rem;font-size:.94rem}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);padding:1rem .6rem}
+.ledger-stat{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:.3rem .5rem;padding:0 .56rem}
+.ledger-stat+.ledger-stat{border-left:1px solid var(--line)}
+.ledger-stat .ico{color:var(--gold);height:1.3rem;width:1.3rem}
+.ledger-stat:first-child .ico{color:#ff9765}
+.ledger-stat b{font-size:1.36rem}
+.ledger-stat small{text-align:center;grid-column:1/-1}
+.game-stats{text-align:center;font-size:.9rem}
+.calendar{display:flex;flex-direction:column;gap:1rem}
+.calendar h3{font:600 1.27rem var(--serif)}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:.42rem;flex:1}
+.calendar-grid small,.calendar-grid span{display:flex;align-items:center;justify-content:center;gap:.22rem}
+.calendar-grid span{border-radius:8px;min-height:2.3rem;background:#ffffff08;color:#d1c9df;font-size:.94rem}
+.calendar-grid .future{color:#88839c}
+.calendar-grid .active{background:#c9924940;color:var(--gold);font-weight:800}
+.calendar-grid .frozen{color:#9cd4fc;background:#6aa3ed30}
+.calendar-grid .today{outline:1px solid var(--gold);outline-offset:-1px;color:#ffdfae}
+.calendar-key{gap:1.3rem;justify-content:center}
+.calendar-key>span{font-size:.83rem;color:var(--muted);display:flex;gap:.42rem;align-items:center}
+.calendar-key>span:before{content:"";width:.66rem;height:.66rem;background:#dca255;border-radius:3px}
+.calendar-key>span:nth-child(2):before{background:#92bdec}
+.calendar-key>span:last-child:before{background:transparent;border:1px solid var(--gold)}
+.freeze-note{display:flex;gap:1rem;align-items:center;border-radius:10px;background:#6aa3ed0e;color:#bddeff;padding:1rem}
+.freeze-note p,.badge p{font-size:.88rem;margin-top:.22rem}
+.collection{margin-top:1.4rem}
+.collection>p{margin-top:.55rem;font-size:.96rem}
+.collection .quiet{color:var(--gold)}
+.armour{display:grid;grid-template-columns:repeat(7,1fr);gap:.65rem;margin-top:1.1rem}
+.armour button{display:flex;flex-direction:column;white-space:normal;gap:.65rem;padding:1.1rem .45rem;border:1px solid #ddc18f2b;border-radius:10px;background:#100d1d7a}
+.armour .figure{width:100%;height:min(9.5vw,8.9rem)}
+.armour button[aria-pressed=true]{border-color:#fac77d;background:#edb95414}
+.armour button[aria-pressed=true] small{color:#f5c780}
+.armour b{font-size:.91rem;display:flex;align-items:center;min-height:2.2em}
+.armour button:disabled{opacity:.76}
+.armour button:disabled .figure{filter:saturate(.8)}
+.armour button:enabled:hover{background:#d6ac6a19}
+.armour small{display:flex;gap:.3rem;align-items:center}
+.badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.9rem;margin-top:1.3rem}
+.badge{border-radius:11px;padding:1rem;background:#ffffff05;border:1px solid #ffffff0d;display:flex;align-items:center;gap:.9rem;color:#ccc4d5}
+.badge>span,.task-number{width:3rem;height:3rem;border-radius:50%;background:#aca5c312;color:#b0a5c6;display:grid;place-items:center;flex:none}
+.earned{color:#ffd788;background:#ffbd4e0c;border-color:#ffc7572e}
+.earned>span{background:#d7a15c1a;color:#ffce78}
+.earned>.ico{margin-left:auto}
+
+.resume-row{margin-bottom:1rem}
+.game-rows,.lesson-grid{display:grid;gap:.83rem}
+.game-row,.lesson-card{display:grid;text-align:left;white-space:normal;justify-content:start;align-items:center;gap:1rem}
+.game-row{grid-template-columns:auto 1fr 1fr .8fr .9fr 1fr auto;padding:1rem 1.5rem}
+.game-row:hover,.lesson-card:hover{border-color:var(--rule);background:#27233a}
+.game-row b,.lesson-card b{font-weight:650;font-size:1rem}
+.game-row small,.lesson-card small{display:block;margin-top:.33rem;line-height:1.3;font-weight:500}
+.game-row .row{color:var(--gold)}
+.empty{display:grid;justify-items:center;padding:4.6rem 1rem;gap:1.15rem}
+.empty .ico{color:var(--gold)}
+.empty .gold{margin-top:.6rem}
+.lesson-grid{grid-template-columns:1fr 1fr}
+.lesson-card{grid-template-columns:auto 1fr auto;padding:1.05rem 1.35rem}
+.lesson-card>.ico{color:var(--muted)}
+.lesson-card.solved .task-number{color:var(--green);background:#73e9a613}
+.solved>.ico,.footline .ico{color:var(--gold)}
+.mentor{padding:1.65rem 2rem;gap:1.7rem;margin-bottom:1.4rem;border-color:#c79dfe61;background:linear-gradient(120deg,#3e284dee,#1a162bf2)}
+.mentor .figure{width:6.5rem;height:8rem;flex:none}
+.mentor p{margin:.55rem 0 .9rem;color:#d9cce5}
+.mentor .bar{max-width:31rem;margin-bottom:.4rem}
+.mentor>.gold,.mentor>.plain{margin-left:auto;min-width:12rem;flex-shrink:0}
+.footline{margin-top:1.1rem;text-align:center;font-size:.91rem}
+@media(max-width:1080px){
+  .page-title h1{font-size:1.95rem}
+  .page-title p{font-size:.92rem}
+  .page-title .segment button{padding:.75rem}
+  .badges{grid-template-columns:1fr 1fr}
+  .journey-grid{gap:1rem}
+  .calendar,.rank-panel,.collection{padding:1.25rem}
+  .armour{gap:.42rem}
+  .calendar-grid{gap:.37rem}
+  .armour b{font-size:.85rem}
+}
