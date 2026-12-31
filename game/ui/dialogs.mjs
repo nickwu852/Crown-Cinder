@@ -18,6 +18,7 @@ function settings({db,scenery}){
     </label>
     ${toggle('sound','Sound effects','Moves, captures, check and game results.','Volume2')}
     ${toggle('motion','Animation','Scenery, characters and piece movement.','Waves')}
+    ${toggle('autoExplain','Play Merlin’s captions automatically','Switch off to advance each caption yourself.','MessageCircle')}
     ${toggle('targets','Show legal moves','Mark destinations for the selected piece.','Target')}
     ${toggle('coords','Board coordinates','Label the ranks and files.','TableProperties')}
     ${toggle('autoFreeze','Automatic streak freeze',db.freezes+' available. Spend one to protect a missed day.','Snowflake')}
@@ -105,7 +106,9 @@ const help={
   'guided-progress':['Three steady moves',`<p>Can you make three decisions in a row on your own? The diamonds fill when I check a move you played and find no significant drop in your chances.</p>
     <p>Opening a hint or revisiting the reminder makes that turn assisted. You’re welcome to use either. Your next independent move can begin a new run. A forced move leaves your run as it was, and a takeback rewinds your progress.</p>
     <p>Once you reach three, keep playing to the end. You can open <b>Games</b> and retry this position another day. This is a practice goal based on a short search. It never affects your Elo or streak.</p>`],
-  'guided-help':['Play with Merlin',`<p>Compare a move from your game with my idea. Pick either move to start its example. The arrows point out attacks, protection and key squares. Step forward or back to see each reply. If <b>Face the same reply</b> appears, play against the earlier threat on the improved board.</p>
+  'guided-help':['Play with Merlin',`<p>Follow the short captions under the board. Red arrows show threats, violet shows control and green points out a move or defence. Pause to read, select a dot to revisit a caption, or replay the idea. The board waits for you before the next move.</p>
+    <p>Choose <b>Details</b> for the full explanation, quiz and replay controls. <b>Focus</b> returns to the captions. Press <b>D</b> to switch. For manual captions, turn off automatic playback in Settings.</p>
+    <p>Pick either move to start its example. If <b>Face the same reply</b> appears, play against the earlier threat on the improved board.</p>
     <p><b>Play from here</b> lets you take over. I play the other side. I use the reply from the example, or show a strong response to a mistake. Otherwise I play at your original difficulty. Choose <b>Try it myself</b> to begin before the move.</p>
     <p>Choose <b>Compare moves</b> at any turn to see how your last decision worked out. Use <b>Hint</b> for up to three ideas. Select one to preview, then play it or move any piece legally.</p>
     <p>Piece points count only changes from the start of this line. A pawn is worth 1, a knight or bishop 3, a rook 5 and a queen 9. Checkmate wins regardless of points.</p>
@@ -119,7 +122,7 @@ const help={
     <p>Merlin uses local chess rules and short Stockfish searches. His analysis can miss tactics.</p>`],
   controls:['How to play',`<p>Click a piece and its destination, or drag and release. Move your king two squares to castle. When a pawn reaches the last rank, choose the piece you want.</p>
     <p>Use Tab to reach the board, the arrow keys to move focus and Enter or Space to select squares. Escape clears the selection.</p>
-    <ul><li><b>F</b> flips the board.</li><li><b>Ctrl + Z</b> undoes your last turn in practice.</li><li><b>F11</b> switches full screen on and off.</li><li>In review, <b>← →</b> step through moves when the board is unfocused. <b>Home</b> and <b>End</b> jump to either end.</li></ul>
+    <ul><li><b>F</b> flips the board.</li><li>In guided play, <b>D</b> toggles Details. With no button selected, <b>Space</b> pauses, resumes or replays the explanation. In manual mode it advances one caption.</li><li><b>Ctrl + Z</b> undoes your last turn in practice.</li><li><b>F11</b> switches full screen on and off.</li><li>In review, <b>← →</b> step through moves when the board is unfocused. <b>Home</b> and <b>End</b> jump to either end.</li></ul>
     <p>The game saves after every move. Use <b>Leave &amp; save</b> to continue later. Finish your current game before starting another.</p>`]
 }
 export function dialog(s,id){

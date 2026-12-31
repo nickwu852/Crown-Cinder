@@ -31,10 +31,11 @@ export function guidance(s,{engine,render,save,selectScreen,notify,ding}){
     m.saved=saveLesson(s.db,m.live,m.note,m.next,m.lesson,m.practice,m.assisted)
     save()
   }
-  const reset=m=>{
+  const reset=(m,keepDetails=false)=>{
     m.token++
     m.error=m.busy=m.confirm=m.guess=m.hints=m.option=m.hintError=null
     m.hint=m.reflection=false
+    if(!keepDetails)m.expanded=false
   }
   function showFrame(m,state,motion=false){
     m.frame=state
@@ -43,7 +44,7 @@ export function guidance(s,{engine,render,save,selectScreen,notify,ding}){
     const move=state.moves.at(-1)
     if(motion&&move){
       ding(state.board.isCheck()?'check':move.captured?'capture':'piece')
-      if(s.db.settings.motion)glide(move)
+      if(s.db.settings.motion&&m.mode==='play'&&state===m.live)glide(move)
     }
   }
   function compareFrame(m,index,motion=false){
@@ -179,6 +180,7 @@ export function guidance(s,{engine,render,save,selectScreen,notify,ding}){
   async function hints(m){
     if(!canPlay(s))return
     m.hint=!m.hint
+    m.expanded=false
     if(m.hint&&!m.assisted){m.assisted=true;persist(m)}
     m.option=m.hintError=null
     if(m.hints||!m.hint)return render()
@@ -202,13 +204,17 @@ export function guidance(s,{engine,render,save,selectScreen,notify,ding}){
     const i=demo?m.index:m.frame.moves.length
     const dest=dir==='first'?0:dir==='last'?end:dir==='prev'?Math.max(0,i-1):Math.min(end,i+1)
     if(i===dest)return
-    reset(m)
+    reset(m,demo||dest<end)
     if(demo)return compareFrame(m,dest,dest===i+1)
     showFrame(m,dest===end?m.live:from(m.live,codes(m.live).slice(0,dest)),dest===i+1)
   }
   function action(key,value){
     const m=s.mentor
     if(!m||s.screen!=='mentor')return
+    if(key==='details'&&!m.busy&&!m.error&&!m.confirm){
+      m.expanded=!m.expanded
+      return render()
+    }
     if(key==='confirm')return m.confirm?.()
     if(key==='cancel'){
       m.confirm=null
@@ -234,16 +240,16 @@ export function guidance(s,{engine,render,save,selectScreen,notify,ding}){
       if(key==='outcome'){
         const [route,index]=value.split(':')
         if(!['played','alternative'].includes(route)||!m.comp[route]?.moves[+index-1])return
-        reset(m)
+        reset(m,true)
         m.route=route
         return compareFrame(m,+index)
       }
       if(key==='jump'&&Number.isInteger(+value)){
-        reset(m)
+        reset(m,true)
         return compareFrame(m,+value)
       }
       if(key==='route'&&['played','alternative'].includes(value)&&m.comp[value]){
-        reset(m)
+        reset(m,true)
         m.route=value
         return compareFrame(m,1,true)
       }
@@ -270,6 +276,7 @@ export function guidance(s,{engine,render,save,selectScreen,notify,ding}){
         return examine(m,start,m.live.moves[+value].lan)
       }
       if(key==='lesson'){
+        m.expanded=false
         m.reflection=!m.reflection
         if(m.reflection&&!m.assisted){m.assisted=true;persist(m)}
         if(m.reflection)return showFrame(m,lessonRoot(m.game,m.ply))

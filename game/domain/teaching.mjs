@@ -1,6 +1,6 @@
 import {Chess} from 'chess.js'
 import {names, opposite, points, side} from './chess.mjs'
-import {mateGuard} from './tactics.mjs'
+import {mateGuard,takers,escapeFrom} from './tactics.mjs'
 
 const centers=['e4','e5','d4','d5']
 const title = text => text.charAt(0).toUpperCase()+text.slice(1)
@@ -75,7 +75,7 @@ export function why(m,viewer=m.color){
   if(g.isCheck())return 'That puts the king on '+king(g,foe)+' in check. '+side(foe)+' must deal with it immediately.'
   if(m.promotion)return 'A pawn that reaches the last row can become a queen, rook, bishop or knight.'
   if(new Chess(m.before).isCheck())return 'That gets the king out of check.'
-  const targets=g.board().flat().filter(p=>p && p.color===foe && points[p.type]>points[m.piece] && g.attackers(p.square,m.color).includes(m.to))
+  const targets=g.board().flat().filter(p=>p && p.color===foe && points[p.type]>points[m.piece] && takers(g,p.square,m.color).includes(m.to))
     .sort((a,b)=>points[b.type]-points[a.type])
   if(targets.length>1)return 'The '+names[m.piece]+' attacks two pieces at once, the '+pieceAt(g,targets[0].square)+' and the '+pieceAt(g,targets[1].square)+'.'
   if(targets.length)return 'From '+m.to+', the '+names[m.piece]+' attacks the '+pieceAt(g,targets[0].square)+'.'
@@ -88,7 +88,8 @@ export function why(m,viewer=m.color){
   if(controls.length)return 'From '+m.to+', the '+names[m.piece]+' helps control '+controls.join(' and ')+'.'
   const protectedPiece=g.board().flat().find(p=>p && p.color===m.color && p.square!==m.to && g.attackers(p.square,m.color).includes(m.to) && g.isAttacked(p.square,foe))
   if(protectedPiece)return 'The '+names[m.piece]+' helps defend the '+pieceAt(g,protectedPiece.square)+'.'
-  if(new Chess(m.before).isAttacked(m.from,foe) && !g.isAttacked(m.to,foe))return 'That moves the '+names[m.piece]+' out of danger.'
+  const escape=escapeFrom(m)
+  if(escape&&!escape.pin)return 'That moves the '+names[m.piece]+' out of danger.'
   if(m.piece==='p'){
     const left=m.color==='w'?8-Number(m.to[1]):Number(m.to[1])-1
     if(left<=2)return 'The pawn is '+(left===1?'one row':'two rows')+' away from promotion.'

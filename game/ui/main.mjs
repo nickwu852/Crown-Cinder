@@ -6,6 +6,7 @@ import {puzzles,choices,exercise,assess,answerText,practiceQueue} from '../domai
 import {header,history,journey,lobby,lessons,welcome} from './hall.mjs'
 import {match,review,drill} from './match.mjs'
 import {mentor} from './mentor.mjs'
+import {createNarration} from './spotlight.mjs'
 import {guidance,canPlay,variationRoot} from './guidance.mjs'
 import {analysisStatus} from './chat.mjs'
 import {reviewPane,fitDialogue} from './library.mjs'
@@ -59,6 +60,7 @@ function selectScreen(name){
   if(settleDays(s.db))save()
   render({reset:true})
 }
+const narration=createNarration()
 const guide=guidance(s,{engine,render,save,selectScreen,notify,ding})
 const input=boardInput({
   state:()=>({
@@ -100,10 +102,12 @@ function render({reset=false,bottom=false,focusMove=false,preserveFocus=true}={}
   const focus=(!reset&&preserveFocus&&app.contains(active))?active:null
   const caret=focus?.selectionStart
   const keyboard=focus?.matches(':focus-visible')
+  narration.clear()
   input.reset()
   stageTheme()
   app.innerHTML=(s.screen==='welcome'?'':header(s))+screens[s.screen](s)
   cast.attach(s)
+  if(s.screen==='mentor')narration.attach(s)
   fitDialogue(s)
   for(const el of app.querySelectorAll('[data-scroll],.scroll-page')){
     const id=el.dataset.scroll||'page'
@@ -149,6 +153,7 @@ s.analysis=new Reviews(engine,g=>{
   else if(status)status.innerHTML=analysisStatus(s)
 },save)
 function show(id){
+  narration.pause()
   if(s.modal&&id!==s.modal)s.parents.push(s.modal)
   s.modal=id
   modal.dataset.page=id
@@ -471,6 +476,7 @@ function takeback(){
 
 async function action(key,value){
   const {db,g}=s,prefs=db.settings
+  if(key.startsWith('cue-'))return narration.action(key,value)
   if(key==='guide-progress')return show('guided-progress')
   if(key.startsWith('guide-'))return guide.action(key.slice(6),value)
   switch(key){
@@ -697,7 +703,8 @@ document.addEventListener('keydown',e=>{
   }
   if(modal.open||e.defaultPrevented||e.target.tagName==='INPUT'||!s.db)return
   if(e.key==='Escape'){
-    if(s.preview){s.preview=null;render()}
+    if(s.screen==='mentor'&&s.mentor.expanded&&app.querySelector('[data-action="guide-details"]'))guide.action('details')
+    else if(s.preview){s.preview=null;render()}
     else if(s.coachOpen){s.coachOpen=false;render()}
     else if(s.screen==='review'&&(s.tab!=='talk'||s.tale.menu!=='main'))speak('main')
     else if(s.screen==='review'&&(s.demo||s.branch.length))go(s.ply)
@@ -717,6 +724,10 @@ document.addEventListener('keydown',e=>{
   }
   if(s.screen==='mentor'){
     const dir={ArrowLeft:'prev',ArrowRight:'next',Home:'first',End:'last'}[e.key]
+    if(!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey){
+      if(e.key===' '&&!e.target.closest('button')){e.preventDefault();narration.action('cue-space')}
+      if(e.key.toLowerCase()==='d')app.querySelector('[data-action="guide-details"]')?.click()
+    }
     if(dir){e.preventDefault();guide.seek(dir)}
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();guide.action('undo')}
   }
@@ -735,6 +746,8 @@ document.addEventListener('keydown',e=>{
     if(dir){e.preventDefault();seek(dir)}
   }
 })
+document.addEventListener('visibilitychange',()=>{if(document.hidden)narration.pause()})
+window.addEventListener('blur',()=>narration.pause())
 window.addEventListener('focus',()=>{
   if(s.db&&settleDays(s.db)){save();render()}
 })
@@ -762,6 +775,7 @@ async function boot(){
   const [panel,{data,recovered}]=await Promise.all([credit(),host.load()])
   s.db=data||fresh()
   if(!data&&matchMedia('(prefers-reduced-motion: reduce)').matches)s.db.settings.motion=false
+  s.db.settings.autoExplain??=true
   const changed=openingSettings(s.db)
   const shifted=settleDays(s.db)
   if(!data||shifted||changed)save()

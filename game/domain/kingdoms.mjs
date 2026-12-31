@@ -42,7 +42,7 @@ export function fresh() {
     days:{}, streak:0, longest:0, lastDay:null, freezes:1, earnedDays:0,
     games:[], active:null, awards:{}, drills:{}, reviewed:[], fishtestPromptSeen:false,
     settings:{world:0,mode:'rated',side:'w',appearance:null,motion:true,sound:true,music:true,volume:40,
-      targets:true,coords:true,autoFreeze:true}
+      targets:true,coords:true,autoFreeze:true,autoExplain:true}
   }
 }
 

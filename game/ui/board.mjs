@@ -8,7 +8,7 @@ const place=(index,black)=>{
   const n=black?63-index:index
   return files[n%8]+(8-Math.floor(n/8))
 }
-function midpoint(square,black){
+export function midpoint(square,black){
   const x=files.indexOf(square[0])+.5,y=8.5-Number(square[1])
   return black?[8-x,8-y]:[x,y]
 }

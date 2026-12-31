@@ -2,7 +2,7 @@ import {Chess} from 'chess.js'
 import {names,points,opposite,side,timeline} from './chess.mjs'
 import {realms} from './kingdoms.mjs'
 import {why} from './teaching.mjs'
-import {mateGuard} from './tactics.mjs'
+import {mateGuard,takers,escapeFrom} from './tactics.mjs'
 
 const title=s=>s[0].toUpperCase()+s.slice(1)
 const name=(board,sq)=>names[board.get(sq).type]+' on '+sq
@@ -37,7 +37,7 @@ function targetList(board,source){
   const m=board.get(source)
   if(!m)return []
   return board.board().flat().filter(p=>p&&p.color!==m.color&&
-    board.attackers(p.square,m.color).includes(source))
+    board.attackers(p.square,m.color).includes(source)&&takers(board,p.square,m.color).includes(source))
     .sort((a,b)=>value(b)-value(a))
 }
 const value=p=>p.type==='k'?Infinity:points[p.type]
@@ -153,8 +153,14 @@ function quietMessage(board,m,viewer){
   const guard=helps(board,m)
   if(guard)return {title:'Adding a defender',text:title(who)+' '+place(m)+' now defends the '+name(board,guard.square)+'. Count the attackers and defenders there.',
     marks:marks(m.to,guard.square,'plan')}
-  const escapes=before.isAttacked(m.from,opposite(m.color))&&!board.isAttacked(m.to,opposite(m.color))
-  if(escapes)return {title:'Leaving danger',text:'The '+name(before,before.attackers(m.from,opposite(m.color))[0])+' was attacking the '+names[m.piece]+' on '+m.from+'. Nobody attacks it on '+m.to+'.'}
+  const escape=escapeFrom(m)
+  if(escape){
+    const {pin,source}=escape
+    const piece=names[m.piece]
+    if(pin)return {title:'A pinned attacker',text:'The '+name(before,pin.from)+' pins the '+name(before,source)+' to the king on '+pin.to+'. It couldn’t take the '+piece+' on '+m.from+'. The '+piece+' moves to '+m.to+'.',
+      marks:marks(pin.from,source,'control'),pin}
+    return {title:'Leaving danger',text:'The '+name(before,source)+' could take the '+piece+' on '+m.from+'. On '+m.to+', the '+piece+' is out of reach for now.',escape}
+  }
   const controls=centre.filter(s=>board.attackers(s,m.color).includes(m.to))
   const effect=why(m,viewer).replaceAll('center','centre')
   if(effect)return {title:developed(m)?'Developing a piece':controls.length?'Central squares':'Improving the position',text:effect,
@@ -217,20 +223,22 @@ function dangerAfter(move,reply,idea){
     const direct=pose.attackers(victim,reply.color).includes(reply.to)
     const line=direct&&open?'The route from '+reply.to+' through '+move.from+' to your king on '+victim+' is open. ':
       through?'Leaving '+move.from+' clears the path to '+reply.to+'. ':''
-    let blocked=''
+    let blocked='',block=null
     if(action==='checkmate'&&idea){
       const safer=new Chess(idea.after)
       const same=safer.moves({verbose:true}).find(x=>x.lan===reply.lan)
       if(same?.san.endsWith('+')){
         const blocks=new Chess(same.after).moves({verbose:true}).find(x=>x.from===move.from&&x.piece===move.piece)
-        if(blocks&&blocks.piece!=='k'&&!blocks.captured&&lane(reply.to,victim).includes(blocks.to))
+        if(blocks&&blocks.piece!=='k'&&!blocks.captured&&lane(reply.to,victim).includes(blocks.to)){
+          block=blocks
           blocked='You needed the '+names[move.piece]+' on '+move.from+' to block the check on '+blocks.to+'. After moving to '+move.to+', it can’t get there.'
+        }
       }
     }
     const taking=reply.captured?' and take your '+names[reply.captured]:''
     return {title:action==='checkmate'?'A route to mate':'A forcing check',text:line+'The '+attacker+' can move to '+reply.to+taking+' for '+action+'. '+
       (blocked||(action==='checkmate'?'Your king has no way out.':'You’ll have to deal with that check first.')),
-      marks:link,focus:throughSquare?move.from:victim}
+      marks:link,block,focus:throughSquare?move.from:victim}
   }
   if(reply.captured){
     const boardAfter=new Chess(reply.after)
@@ -300,7 +308,7 @@ function differentReply(move,bad,reply){
       const after=new Chess(same.after)
       const defence=after.moves({verbose:true})[0]
       if(!after.isCheck())return {title:'The check is gone',text:'Even if the '+actor+' goes to '+reply.to+', your king on '+ownKing+' is out of the line of fire.',marks:plan}
-      if(defence)return {title:'A way out',text:'The '+actor+' can still give check on '+reply.to+', but now you can answer with '+shortAction(defence)+'. That’s why it isn’t mate.',marks:plan}
+      if(defence)return {title:'A way out',text:'The '+actor+' can still give check on '+reply.to+'. You can answer with '+shortAction(defence)+'. That’s why it isn’t mate.',marks:plan,check:same,defence}
     }
     const closes=lane(reply.to,ownKing).includes(move.to)
     if(closes)return {title:'Closing the route',text:'Your '+piece+' blocks the line from '+reply.to+' to your king on '+ownKing+'. That mating attack no longer works.',marks:marks(reply.to,move.to,'plan')}
@@ -309,8 +317,16 @@ function differentReply(move,bad,reply){
     return {title:'Remove the attacker',text:'You take the '+names[reply.piece]+' on '+reply.from+' before it can reach '+reply.to+'.',marks:plan}
   if(reply.captured){
     const target=squareTaken(reply)
-    if(move.from===target&&!board.get(target))return {title:'Moving the target',text:'The '+actor+' was ready to take your '+names[move.piece]+' on '+target+'. You’ve moved it to '+move.to+
-      (board.isAttacked(move.to,reply.color)?'. Check who can reach the new square.':', where it’s safe from capture for now.'),marks:plan}
+    if(move.from===target&&!board.get(target)){
+      const initial=new Chess(move.before)
+      const ready=takers(initial,target,reply.color).includes(reply.from)
+      const lead=ready?'The '+actor+' could take your '+names[move.piece]+' on '+target+'. ':
+        'After '+shortAction(bad)+', the '+actor+' could take your '+names[move.piece]+' on '+target+'. '
+      const safe=!takers(board,move.to,reply.color).length
+      return {title:'Moving the target',text:lead+'You’ve moved it to '+move.to+
+        (safe?', where it’s safe from capture for now.':'. Check who can reach the new square.'),
+        marks:plan,escape:ready?{source:reply.from,stillExposed:!safe}:null}
+    }
     if(board.get(target)?.color!==bad.color&&bad.to===target){
       const covers=board.attackers(target,reply.color).includes(reply.from)
       const reason=covers?'The '+actor+' still covers '+target+'. Your '+names[bad.piece]+' avoids that square.':
@@ -330,12 +346,43 @@ function differentReply(move,bad,reply){
   return null
 }
 
+// When a move drew a winning game, explain which legal reply keeps the
+// alternative alive. A material ledger alone misses this distinction.
+export function stalemateLesson(move,other,played=false){
+  const shut=new Chess(move.after)
+  if(!shut.isStalemate())return null
+  const open=new Chess(other.after)
+  if(open.isGameOver())return null
+  const enemy=open.turn()
+  const choices=open.moves({verbose:true})
+  const only=choices.length===1?choices[0]:null
+  const kingSquare=king(shut,enemy)
+  const who=side(enemy)
+  const reason='The king on '+kingSquare+' isn’t in check, but '+who+' has no legal move. That’s stalemate, a draw.'
+  const first='Moving the '+names[other.piece]+' to '+other.to+' keeps the game going. '
+  const detail=only?who+' has only one legal reply, '+shortAction(only)+'.':
+    who+' now has '+choices.length+' legal replies.'
+  const freed=only?.piece==='k'&&shut.get(other.from)?.type===other.piece&&
+    new Chess(other.before).attackers(only.to,move.color).includes(other.from)&&
+    shut.attackers(only.to,move.color).includes(other.from)&&
+    !open.isAttacked(only.to,move.color)
+  const info={king:kingSquare,only,freed,guard:other.from}
+  if(played)return {title:'Stalemate',text:reason,stalemate:info,focus:kingSquare}
+  const why=freed?'From '+other.from+', the '+names[other.piece]+' guarded '+only.to+'. On '+other.to+' it leaves that square open. ':''
+  return {title:'Avoiding stalemate',text:(why||first)+detail+' This avoids the draw.',
+    avoidsStalemate:info,marks:only?marks(only.from,only.to,'plan'):marks(other.from,other.to,'plan')}
+}
+
 export function contrast(comparison,route){
   const {start,played,alternative}=comparison
   const [bad,reply]=played.moves
   const line=comparison[route]
   const [move,next]=line.moves
   const firstResult=line.moves.length===1?line.result:null
+  if(alternative&&played.result?.reason==='Stalemate'&&played.moves.length===1&&alternative.moves.length>1){
+    const lesson=stalemateLesson(bad,alternative.moves[0],route==='played')
+    if(lesson)return lesson
+  }
   if(firstResult||!alternative)return moveInsight(move,start.game.color,null,firstResult)
   const idea=alternative.moves[0]
   const giveaway=idea.san.endsWith('#')&&!bad.san.endsWith('#')
@@ -397,10 +444,15 @@ export function comparisonSummary(comp){
 // the same plain-language first impression without regrading old games.
 export function firstFeedback(game,report){
   const m=timeline(game)[report.ply]
-  if(!m||report.loss<=.06||!report.reply?.length||!report.bestLine?.length)return report.text
+  if(!m||report.loss<=.06||!report.bestLine?.length)return report.text
   const board=new Chess(m.after)
   const idea=new Chess(m.before).move(report.bestLine[0])
   if(idea.lan===m.lan)return report.text
+  if(board.isStalemate()){
+    const lesson=stalemateLesson(m,idea)
+    if(lesson)return shortAction(m)+' left '+side(board.turn())+' with no legal move and no check. That’s stalemate. '+lesson.text
+  }
+  if(!report.reply?.length)return report.text
   const played=[m]
   for(const san of report.reply){
     if(board.isGameOver())break
@@ -449,7 +501,7 @@ export function nextGoal(state){
   if(last?.captured&&recaptures(board,last).length)return 'Can you take back safely, or is there a stronger reply?'
   if(last){
     const targets=targetList(board,last.to).filter(p=>loose(board,p)||value(p)>value(board.get(last.to)))
-    if(targets.length)return 'Can you answer the attack on '+targets[0].square+' and create a threat of your own?'
+    if(targets.length)return 'Can you save the '+name(board,targets[0].square)+' and create a threat?'
   }
   if(state.history.length+moves.length<16){
     const ready=board.moves().some(san=>san.startsWith('O-O'))
@@ -462,7 +514,7 @@ export function nextGoal(state){
     return 'Which of my pieces is most active? Can you limit its options?'
   }
   const mine=board.board().flat().filter(p=>p?.color===game.color)
-  const exposed=mine.find(p=>p.type!=='k'&&loose(board,p)&&board.isAttacked(p.square,opposite(game.color)))
+  const exposed=mine.find(p=>p.type!=='k'&&loose(board,p)&&takers(board,p.square,opposite(game.color)).length)
   if(exposed)return 'One of your pieces is attacked and unguarded. Can you spot it?'
   if(mine.length<=5)return 'Which move helps your king or a pawn advance safely?'
   return 'Look for a check or a capture. What would I play in reply?'
@@ -505,6 +557,7 @@ export function takeaway(comp){
   const [idea]=alternative?.moves||[]
   const viewer=start.game.color
   if(bad.san.endsWith('#'))return 'You finished with '+shortAction(bad)+'. Look for checks the king can neither escape nor block.'
+  if(idea&&played.result?.reason==='Stalemate'&&played.moves.length===1&&alternative.moves.length>1)return contrast(comp,'alternative').text
   if(!idea)return 'Your '+shortAction(bad)+' was my choice too. Before playing it again, picture the most forcing reply.'
   if(idea.san.endsWith('#'))return 'You could mate with '+shortAction(idea)+'. Always scan the checks before taking material.'
   if(reply?.san.endsWith('#')){
@@ -533,6 +586,10 @@ export function lessonRecap(state,practice=[]){
   if(!first||first.lan===original.lan)return null
   const report=game.review?.find(r=>r.ply===ply)
   const board=new Chess(original.after)
+  if(board.isStalemate()){
+    const change=stalemateLesson(original,first)
+    if(change)return {step:1,text:shortAction(original)+' ended in stalemate. '+change.text}
+  }
   const reply=report?.reply?.[0]?board.move(report.reply[0]):timeline(game)[ply+1]
   const opening='On move '+(Math.floor(ply/2)+1)+', '+shortAction(first)
   if(first.san.endsWith('#'))return {step:1,text:opening+' gave checkmate immediately. The king had no safe reply.'}
@@ -612,6 +669,7 @@ export function outcomePair(comp){
   function pair(step){
     const one=at(played,step),two=at(alternative,step)
     if(one.label===two.label)return null
+    if(step===1&&played.result?.reason==='Stalemate'&&played.moves.length===1&&two.value!==null)two.label='Game continues'
     if(one.label==='You’re mated'&&two.value!==null)two.label=alternative.cp<-29000?'Game continues':'You avoid mate'
     if(two.label==='You give mate'&&one.value!==null)one.label='Game continues'
     return {step,played:one,alternative:two}

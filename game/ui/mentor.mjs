@@ -6,6 +6,7 @@ import {progressInLine} from '../domain/guided.mjs'
 import {realms} from '../domain/kingdoms.mjs'
 import {lessonRecap,outcomePair,afterMyMove,linkedThreat,turningPoint,contrast,comparisonSummary,exampleOutcome,finishLabel,ledger,moveInsight,nextGoal,predict,replySource,shortAction} from '../domain/insights.mjs'
 import {canPlay} from './guidance.mjs'
+import {captionBar} from './spotlight.mjs'
 
 const ink=text=>esc(text).replace(/\b[a-h][1-8]\b/g,s=>'<em>'+s+'</em>')
 const action=(id,body,cls='plain',value='',extra='')=>btn('guide-'+id,body,cls,value,extra)
@@ -79,16 +80,28 @@ function comparison(m){
       content=story({title,text:(question.answer?'Yes. ':'No. ')+question.because},source)
     }
   }
+  // Prefer handing the board over at the player's turn. Watching the
+  // following example stays available as a secondary choice.
+  let nextAction=step,quick=play
+  if(index&&next?.color===color){
+    nextAction=play
+    quick=step
+  }
   if(endLine(m)&&!ask){
     const other=key==='played'?'alternative':'played'
     const change=comp[other]?action('route','See '+(other==='alternative'?'Merlin’s idea':'my move')+' '+icon('ArrowRight',16),'outline',other):''
-    primary=change+(frame.result?restart():play)
+    const finish=frame.result?restart():play
+    primary=change+finish
+    const switchToIdea=key==='played'&&change
+    nextAction=switchToIdea||finish
+    quick=switchToIdea?finish:''
     nav=(frame.result?'':restart())+resume(m)
     if(!m.guess)content+=`<div class="example-end">${note(exampleOutcome(line,color)+' · '+(index===1?'1 step':index+' steps'),'outcome-text')}${note(comparisonSummary(comp))}</div>`
   }
   return {title:'Compare · Move '+number(m.ply+comp.start.moves.length),
     sections:`<div class="path-pair">${route(m,'played')}${route(m,'alternative')}</div>`,
     content,primary,nav,info:ask?{}:info,
+    next:nextAction,quick,
     caption:!index?'Before the move':index===1?lineName(comp,key):
       index===2&&key==='played'&&comp.recorded?.lan===last.lan?'Reply from your game':last.color===color?'Possible follow-up':'Possible reply',
     arrow:ask||!index?next:null,
@@ -130,7 +143,7 @@ function playing(m){
     {title:'Your turn as '+side(color),text:'Choose any legal move. I’ll play the other side. We can stop to look at a decision whenever you like.'}
   const compare=action('compare',icon('Search',16)+(danger?' Show me why':' Compare moves'),danger?'outline':'plain')
   const undo=action('undo',icon('Undo2',16)+' Take back','plain','',live.moves.length?'':'disabled')
-  const hint=action('hint',icon('Lightbulb',16)+' Hint '+(m.hint?'on':'off')+'<i></i>','hint','',pressed(m.hint))
+  const hintButton=action('hint',icon('Lightbulb',16)+' Hint '+(m.hint?'on':'off')+'<i></i>','hint','',pressed(m.hint))
   const status=m.reflection?'Paused':result?finishLabel(result,color):replay?'Replay':board.isCheck()?'You’re in check':'Your move'
   let primary='',content='',nav=compare+undo
   const remember=m.lesson?action('lesson',icon('BookOpen',16)+(m.reflection?' Back to play':' Remember'),'plain'):''
@@ -169,7 +182,9 @@ function playing(m){
     primary=practice(m)+(last?action('seek',icon('ChevronLeft',16)+' Review turn','quiet','prev'):'')
     nav=compare+undo+remember
   }
-  return {title,heading:!m.reflection&&!replay&&!result?hint:'',content,primary,nav,info,caption,status,
+  return {title,heading:!m.reflection&&!replay&&!result?hintButton:'',content,primary,nav,info,caption,status,
+    next:replay?action('seek','Next move '+icon('ArrowRight',16),'outline','next'):'',
+    quick:replay?primary:compare+undo,
     arrow:m.hint?option:null}
 }
 
@@ -185,6 +200,15 @@ function panel(m){
     content:`<div class="thinking">${icon('Sparkles',19)}${esc(m.busy)}</div>`,
     nav:m.mode==='play'?action('undo',icon('Undo2',16)+' Take back'):''}
   return m.mode==='compare'?comparison(m):playing(m)
+}
+function chapter(m){
+  const demo=m.mode==='compare'
+  const i=demo?m.index:m.frame.moves.length
+  const end=demo?m.comp[m.route].moves.length:m.live.moves.length
+  return `<div class="chapter-position">
+    ${i?tool('guide-seek','ChevronLeft','Previous move (←)','prev'):''}
+    <span>${demo?'Step':'Replay'} ${i} / ${end}</span>
+  </div>`
 }
 function timeline(m){
   const demo=m.mode==='compare'
@@ -205,38 +229,59 @@ export function mentor(s){
   const view=panel(m)
   const {caption,status,title,heading,content,primary,nav,sections,info,arrow}=view
   const demo=m.mode==='compare'
-  const during=m.busy||m.confirm||m.error||!frame||m.reflection
+  const waiting=!!m.busy||!frame&&!m.error&&!m.confirm
+  const during=waiting||m.confirm||m.error||m.reflection
   const steps=frame?.moves||[]
   const seen=demo&&m.comp?steps.slice(m.comp.start.moves.length):steps
   const last=seen.at(-1)
   const changes=ledger(seen,game.color)
-  const markers=!m.reflection&&!arrow&&(demo||pace(m)||frame?.result||!m.hint)?info?.marks:null
+  const spread=!during&&!m.hint&&!m.guess&&(demo||pace(m)||canPlay(s))
+  const watching=spread&&(demo||pace(m))&&last
+  const simple=!!(waiting||spread&&!m.expanded)
+  const animating=simple&&!!watching
+  const markers=!animating&&!m.reflection&&!arrow&&(demo||pace(m)||frame?.result)?info?.marks:null
+  m.narration=animating?info:null
   const move=last?shortAction(last):'Before move '+number(m.ply+steps.length)
   const statusText=last?moveNumber(m.ply+steps.length-1)+' '+move:move
-  return `<main class="tutor-room guided" data-stage="${m.mode||'starting'}">
+  const book=spread?action('details',icon(m.expanded?'Eye':'BookOpen',16)+(m.expanded?' Focus':' Details'),'detail-switch','','aria-expanded="'+!!m.expanded+'"'):''
+  const header=`<div class="book-heading">
+    <div class="speaker"><i>✦</i><h2>Merlin</h2><i>✦</i></div>
+    ${simple?(!waiting&&(demo||pace(m))?chapter(m):''):`<b>${esc(title)}</b>`}${heading||''}
+    ${book}
+    ${!simple?tool('guided-help','CircleHelp','How guided games work'):''}
+  </div>`
+  const small=waiting?'':demo?(!m.index?'Compare the moves':info?.title):pace(m)?'Review this turn':
+    m.note?.risk?'A move to revisit':s.board.isCheck()?'You’re in check':'Your turn'
+  const quiet=waiting?'':demo?'Choose a move to explore.':pace(m)?'Replay the moves or return to your game.':
+    !last?'Play any legal move. I’ll play the other side.':
+    m.note?.risk?'You can review the last turn or keep playing.':
+    s.board.isCheck()?'Get your king out of check.':nextGoal(frame)
+  const simpleBody=waiting?'<div class="brief"><h3>'+esc(m.mode==='play'?'Merlin’s turn':'Comparing moves')+'</h3></div>':simple?`<div class="brief">
+      <h3 class="${!demo&&m.note?.risk?'at-risk':''}">${esc(small)}</h3>
+      ${sections||''}
+      ${!demo&&!pace(m)?practice(m):''}
+    </div>`:''
+  const quick=waiting?nav:view.quick
+  const movesBar=during||simple?'':timeline(m)
+  const lower=`<div class="explore" title="Net change in pieces from the start. A pawn is 1, knight or bishop 3, rook 5 and queen 9.">
+    ${captures(seen)||icon('ChessPawn',15)} So far · ${esc(changes)} <i></i> You play ${side(game.color)}
+  </div>`
+  return `<main class="tutor-room guided ${simple?'focused':'expanded'}" data-stage="${m.mode||'starting'}">
     <div class="review-table">
       <div class="review-title">
         <div><b>${esc(caption)}</b><span>${esc(statusText)}</span></div>
         <strong>${colorDot(s.board.turn())}${esc(status)}</strong>
       </div>
-      ${boardMarkup(s.board,{flip:s.flip,coords:true,arrow,last,marks:markers,focus:info?.focus,readOnly:!canPlay(s)})}
-      ${during?'<div class="guide-pause">'+esc(status)+'</div>':timeline(m)}
-      <div class="explore" title="Net change in pieces from the start. A pawn is 1, knight or bishop 3, rook 5 and queen 9.">
-       ${captures(seen)||icon('ChessPawn',15)} So far · ${esc(changes)} <i></i> You play ${side(game.color)}
-      </div>
+      ${boardMarkup(s.board,{flip:s.flip,coords:true,arrow,last,marks:markers,focus:markers?info?.focus:null,readOnly:!canPlay(s)})}
+      ${simple?captionBar(waiting?m.busy||'Getting ready…':quiet,animating,view.next):`<div class="under-board">${movesBar||'<div class="guide-pause">'+esc(status)+'</div>'}${lower}</div>`}
     </div>
     <section class="reading" aria-label="Play with Merlin">
       <div class="grimoire">
-        <div class="book-heading">
-          <div class="speaker"><i>✦</i><h2>Merlin</h2><i>✦</i></div>
-          <b>${esc(title)}</b>${heading||''}
-          ${tool('guided-help','CircleHelp','How guided games work')}
-        </div>
-        ${sections||''}
-        <div class="explanation">${content}</div>
-        ${primary?`<div class="guided-actions">${primary}</div>`:''}
+        ${header}
+        ${simple?simpleBody:(sections||'')+'<div class="explanation">'+content+'</div>'}
+        ${simple?(quick?`<div class="guided-actions">${quick}</div>`:''):primary?`<div class="guided-actions">${primary}</div>`:''}
       </div>
-      <div class="chapters">${nav||''}</div>
+      ${simple?'':`<div class="chapters">${nav||''}</div>`}
     </section>
   </main>`
 }

@@ -1,5 +1,5 @@
 CROWN & CINDER
-Offline chess for one player   /   Version 1.2.0
+Offline chess for one player   /   Version 1.2.1
 
 On Windows 10 or 11 x64, extract the entire ZIP to a folder, then open
 Crown & Cinder.exe. Keep the resources and other files next to it.
@@ -38,11 +38,18 @@ Play it out with Merlin
   After a personal challenge, you can continue from a solution or
   explore the consequences of an unsuccessful attempt.
 
-  Compare Your move with Merlin's idea. Each step is one move by
-  either side. See the reply shows one possible continuation. Merlin
-  tells you when your opponent played a different reply. Choose an
-  outcome card to jump to that step. Face the same reply lets you
-  play against the earlier threat when it can still be tried.
+  Compare Your move with Merlin's idea. Read one caption at a time
+  below the board. The squares and arrows follow the words, even
+  when the board is flipped. Pause to finish reading the current
+  caption. The dots revisit a caption. The circular arrow replays it.
+  In Settings, turn off Play Merlin's captions automatically for
+  manual steps. Turning Animation off also gives you manual steps.
+
+  See the reply advances the chess position. Each step is one move
+  by either side. Details (D) opens the full explanation, the quiz
+  and replay controls. Choose Focus (D) to return.
+  Use an outcome card to jump to a particular step. Face the same
+  reply lets you practise against a threat that remains possible.
 
   Play from here hands you your original colour. Try it myself goes
   back to the decision. Merlin plays the other side to checkmate or

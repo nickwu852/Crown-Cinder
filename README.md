@@ -47,16 +47,26 @@ Try another move on the board and choose **How good is my variation?** The origi
 
 ### Play it out
 
-Choose **Where could I improve? → Show me why. Let’s play it out.** Merlin replays a decision from a finished game. Switch between **Your move** and **Merlin’s idea** to see how the same position changes. He points out the threats, counts exchanges and distinguishes an example from what your opponent actually played.
+Choose **Where could I improve? → Show me why. Let’s play it out.** Merlin replays a decision from a finished game. Switch between **Your move** and **Merlin’s idea** to see how the same position changes. In **Focus**, the default view, the caption sits just below the board. Read one idea at a time. The pieces have labelled squares and the arrows trace the move, threat or defence that Merlin is discussing.
+
+![A pawn on g5 threatens a knight on h4. Merlin shows the original position before moving the knight to g2.](preview/Game-focus.webp)
+
+- **Pause** finishes the current caption. The dots revisit an idea, and the circular arrow replays the explanation. In Settings, switch off **Play Merlin’s captions automatically** to advance by hand. Reduced motion also uses manual captions.
+- **Next caption** continues the same explanation. **See the reply** moves the game forward. When it’s your turn, choose **Play from here** to make your own decision. The teaching arrows clear and Hint starts off.
+- **Details** (D) opens the full explanation, the quiz and replay controls. Choose **Focus** to return to the same caption.
+
+The arrows account for pins. For instance, a pawn on g5 can usually capture a knight on h4. If a bishop on c1 pins that pawn to a king on h6, taking the knight would be illegal. In a stalemate lesson, Merlin can also show which square the knight has to stop guarding to give the opposing king a move.
+
+#### Looking more closely
 
 ![Merlin compares giving up a queen for a pawn with retreating the queen](preview/Game-guided.webp)
 
-In this position the white queen just took a pawn on e5. Black’s knight on c6 can take the queen. You gain a pawn worth one point and give up a queen worth nine. Select either outcome to see the board after two steps.
+In Details, the white queen just took a pawn on e5. Black’s knight on c6 can take the queen. You gain a pawn worth one point and give up a queen worth nine. Select either outcome to see the board after two steps.
 
-- **See the reply** steps through the example. **Quiz me** lets you predict a consequence or ask Merlin to show you.
+- **Quiz me** lets you predict a consequence or ask Merlin to show you.
 - **Play from here** hands you your colour. Merlin plays the other side and responds to whatever you choose, all the way to checkmate or a draw. **Face the same reply** lets you practise against the earlier threat when it is still available.
 - **Compare moves** revisits a new mistake. **Take back** rewinds a turn. **Hint** starts off each turn. Switch it on for up to three legal previews. The three diamonds track steady decisions you made independently.
-- **Remember** revisits the starting problem. If you saved your queen or escaped a mating attack, the recap can take you back to the decision that made the difference, even if you lost later.
+- **Details → Remember** revisits the starting problem. If you saved your queen or escaped a mating attack, the recap can take you back to the decision that made the difference, even if you lost later.
 - **Games** saves one continuation per starting move, separately from your original match and Elo. Choose **Try again** to start without seeing the answer.
 
 ![Merlin explains a rook promotion above four dialogue choices, with an arrow on the board](preview/Game-arrow.webp)
