@@ -1,5 +1,6 @@
 import {btn,tool,icon,esc,label,mark,portrait,figure,actor,progress,titleArt,pressed,cap,signed,formatDay,formatTime,colorDot,range} from './kit.mjs'
 import {realms,ranks,rankFor,heroIndex,badges,dayKey,won,playerScore} from '../domain/kingdoms.mjs'
+import {lessonSaves,progressInLine} from '../domain/guided.mjs'
 import {side} from '../domain/chess.mjs'
 import {puzzles,recurring,practiceQueue} from '../domain/study.mjs'
 
@@ -15,8 +16,9 @@ function playerTools(db) {
 export function header(s) {
   const {db,screen}=s
   const items=[['lobby','Swords','Play'],['lessons','BookOpen','Lessons'],['journey','Crown','Journey'],['games','History','Games']]
-  const special=['match','review','drill'].includes(screen)
+  const special=['match','review','drill','mentor'].includes(screen)
   const info=screen==='match'?[cap(s.g.mode)+' game',realms[s.g.world].name,'Leave & save']:
+    screen==='mentor'?['Guided game','Moonlit Library',s.mentor.origin.screen==='games'?'All games':s.mentor.origin.screen==='drill'?'Back to challenge':'Back to review']:
     screen==='review'?['Game review','Moonlit Library',s.back==='games'?'All games':'Play hall']:
     screen==='drill'?['Challenge','Merlin’s lessons',s.returnToReview?'Back to review':'All lessons']:null
   return `<header class="topbar ${special?'inside':''}">
@@ -177,10 +179,23 @@ export function journey({db,month}){
 }
 export function history({db,filter}){
   const filtered=db.games.filter(g=>filter==='all'||filter===g.mode)
+  const gamesById=new Map(filtered.map(game=>[game.id,game]))
+  const guided=lessonSaves(db).filter(item=>gamesById.has(item.game))
+  const active=guided.filter(x=>!x.finished).length
   return `<main class="scroll-page"><div class="folio">
     <div class="page-title"><div><h1>Saved games</h1><p>Revisit your moves and continue your conversation with Merlin.</p></div>
     <div class="segment">${['all','rated','practice'].map(key=>btn('filter',cap(key),'',key,pressed(key===filter))).join('')}</div></div>
     ${db.active?btn('resume',icon('Play')+' Resume your match with '+realms[db.active.world].rival,'resume-row plain'):''}
+    ${guided.length?`<details class="guided-folder panel" open><summary>${icon('BookMarked',18)}Guided games with Merlin · ${active} in progress</summary>
+      <div>${guided.map(item=>{
+        const g=gamesById.get(item.game),id=g.id+':'+item.ply
+        const {best}=progressInLine(item.practice||[])
+        return `<div class="guided-row"><div><b>Move ${1+Math.floor(item.ply/2)} · ${realms[g.world].rival}</b>
+          <small>${formatDay(g.finished)} · ${formatTime(g.finished)} · ${side(g.color)}</small></div>
+          <small>${best?'Best run · '+best:'Unrated'}</small>
+          ${btn('guided-retry',icon('RotateCcw',15)+' Try again','plain',id)}
+          ${btn('guided-resume',icon(item.finished?'History':'Play',15)+(item.finished?' Replay':' Resume'),'outline',id)}</div>`
+      }).join('')}</div></details>`:''}
     ${filtered.length?`<div class="game-rows">${filtered.map(g=>{
       const r=realms[g.world]
       return btn('review',`

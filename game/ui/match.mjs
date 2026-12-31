@@ -1,8 +1,10 @@
 import {Chess} from 'chess.js'
 import {chatPane,moveList} from './chat.mjs'
+import {variationRoot} from './guidance.mjs'
 import {reviewPane} from './library.mjs'
 import {boardMarkup,tray} from './board.mjs'
 import {btn,esc,icon,tool,portrait,pressed,cap,signed,colorDot} from './kit.mjs'
+import {lessonSaves} from '../domain/guided.mjs'
 import {realms,ranks} from '../domain/kingdoms.mjs'
 import {side,opposite,moveNumber,notation} from '../domain/chess.mjs'
 import {shortMove,turnString} from '../domain/study.mjs'
@@ -85,6 +87,12 @@ export function review(s) {
     <i></i>${tool('flip','Repeat','Flip board (F)')}
   </div>`
   const result=resultWord(g)
+  const saved=lessonSaves(s.db,g)
+  const focus=demo?.ply??(s.tale.menu==='board'?ply-1:-1)
+  const own=Number.isInteger(focus)&&focus>=0&&g.moves[focus]?.color===g.color
+  const current=own?saved.find(x=>x.ply===focus):saved.find(x=>!x.finished)||saved[0]
+  const guided=g.moves.some(x=>x.color===g.color)
+  const variation=variationRoot(s)
   const tip=demo?.kind==='played'?
     (arrow?'Press → to play the move. Choose Game to return to the replay.':'Choose Game to continue from this position.'):
     reviewing?'Exploring a variation. Your saved game is unchanged.':'Move any piece on its turn to explore a different line.'
@@ -97,7 +105,11 @@ export function review(s) {
       </div>
       ${tableBoard(s,{arrow})}
       ${bar}
-      <p class="explore">${icon('Info',13)}${tip}</p>
+      ${guided?`<div class="review-play">
+        ${variation?btn('guided-variation',icon('Swords',16)+' Play this position with Merlin','link-btn'):
+          btn('guided',icon('Swords',16)+' Play with Merlin'+(own?' · Move '+(1+Math.floor(focus/2)):''),'link-btn',own?focus:'key')}
+        ${current?btn('guided-resume',icon('BookMarked',15)+(current.finished?' Replay':' Resume')+' · '+(1+Math.floor(current.ply/2)),'link-btn',g.id+':'+current.ply):''}
+      </div>`:`<p class="explore">${icon('Info',13)}${tip}</p>`}
     </div>
     ${reviewPane(s)}
   </main>`
@@ -108,6 +120,7 @@ export function drill(s){
   const advice=feedback?`<section class="verdict ${feedback.correct?'right':feedback.shown?'shown':'wrong'}">
     <h3>${icon(feedback.correct?'CircleCheck':feedback.shown?'Eye':'RotateCcw')}${feedback.correct?'Well played':feedback.shown?'One solution':'Try again'}</h3>
     <p>${esc(feedback.text)}</p>
+    ${task.game?btn('guided-task',icon('Swords',16)+(solved?' Play on with Merlin':' See why and play on'),'outline'):''}
     ${feedback.correct?`<small>${assisted?'Solved with help':'Solved without a hint · ★'}</small>`:''}
   </section>`:''
   const toggle=btn('hint',icon('Lightbulb',17)+' Hint '+(hint?'on':'off')+'<i></i>','hint', '',pressed(hint)+(solved||testing?' disabled':''))

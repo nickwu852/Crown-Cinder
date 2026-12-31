@@ -45,6 +45,20 @@ In the Moonlit Library, click one of the replies under **Merlin** or press its n
 
 Try another move on the board and choose **How good is my variation?** The original game stays intact. The **Journal** keeps past questions and answers, including conversations saved by earlier versions. Merlin uses Stockfish plus local chess rules and written explanations. Short searches can miss ideas.
 
+### Play it out
+
+Choose **Where could I improve? → Show me why. Let’s play it out.** Merlin replays a decision from a finished game. Switch between **Your move** and **Merlin’s idea** to see how the same position changes. He points out the threats, counts exchanges and distinguishes an example from what your opponent actually played.
+
+![Merlin compares giving up a queen for a pawn with retreating the queen](preview/Game-guided.webp)
+
+In this position the white queen just took a pawn on e5. Black’s knight on c6 can take the queen. You gain a pawn worth one point and give up a queen worth nine. Select either outcome to see the board after two steps.
+
+- **See the reply** steps through the example. **Quiz me** lets you predict a consequence or ask Merlin to show you.
+- **Play from here** hands you your colour. Merlin plays the other side and responds to whatever you choose, all the way to checkmate or a draw. **Face the same reply** lets you practise against the earlier threat when it is still available.
+- **Compare moves** revisits a new mistake. **Take back** rewinds a turn. **Hint** starts off each turn. Switch it on for up to three legal previews. The three diamonds track steady decisions you made independently.
+- **Remember** revisits the starting problem. If you saved your queen or escaped a mating attack, the recap can take you back to the decision that made the difference, even if you lost later.
+- **Games** saves one continuation per starting move, separately from your original match and Elo. Choose **Try again** to start without seeing the answer.
+
 ![Merlin explains a rook promotion above four dialogue choices, with an arrow on the board](preview/Game-arrow.webp)
 
 - **Lessons** includes ten starter positions and practice from your own reviews. Hint starts off. Switch it on for a nudge and two or three options. Show solution is always available.

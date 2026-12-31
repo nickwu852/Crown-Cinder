@@ -72,6 +72,7 @@ export function moments(s){
         <span class="grade ${r.grade}">${r.grade}</span></div>
       <small>You played ${initial.from} → ${initial.to} (${initial.san})</small>
       <div class="row">${btn('explain',icon('MessageCircle',16)+' Explain','plain',r.ply)}
+        ${btn('guided',icon('Swords',16)+' Play on','outline',r.ply)}
         ${canRetry?btn('challenge',icon('Puzzle',16)+' Try again','outline',g.id+':'+r.ply):''}</div></article>`
   }).join('')||'<p>'+(!g.review?'Key moments appear as Merlin reviews.':'No moves by you to revisit in this game.')+'</p>'}</div>`
 }

@@ -79,6 +79,7 @@ export function why(m,viewer=m.color){
     .sort((a,b)=>points[b.type]-points[a.type])
   if(targets.length>1)return 'The '+names[m.piece]+' attacks two pieces at once, the '+pieceAt(g,targets[0].square)+' and the '+pieceAt(g,targets[1].square)+'.'
   if(targets.length)return 'From '+m.to+', the '+names[m.piece]+' attacks the '+pieceAt(g,targets[0].square)+'.'
+  if(m.captured&&m.piece==='k')return 'The king can take on '+m.to+' because no opposing piece attacks that square.'
   if(m.captured&&points[m.captured]>points[m.piece]) return 'Even if '+side(foe)+' takes the '+names[m.piece]+' back, the '+names[m.captured]+' is worth more.'
   const controls=centers.filter(s=>g.attackers(s,m.color).includes(m.to))
   const develops='bn'.includes(m.piece) && m.from[1]===(m.color==='w'?'1':'8')

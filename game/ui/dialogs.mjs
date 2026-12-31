@@ -102,9 +102,18 @@ const help={
     <p>The four opponent estimates are starting assumptions. Use this number to follow your progress here. It has no official standing on FIDE, Chess.com or Lichess.</p>
     <p>Your peak rating unlocks new armour. Finishing a match or solving a challenge keeps your streak alive. Resigning before eight half-moves still counts for rating but gives no active day.</p>`],
   levels:['Choose your challenge',realms.map(r=>`<div class="level-info">${portrait(7+r.id)}<div><b>${r.rival} · ${r.level} · ~${r.rating}</b><p>${r.description}</p></div></div>`).join('')+`<p>These are approximate local rating targets. All opponents use the full Stockfish 19 engine. Pip and Ser Aldric sometimes make deliberate errors.</p>${btn('ratings','How personal Elo works '+icon('ArrowRight',15),'link-btn')}`],
+  'guided-progress':['Three steady moves',`<p>Can you make three decisions in a row on your own? The diamonds fill when I check a move you played and find no significant drop in your chances.</p>
+    <p>Opening a hint or revisiting the reminder makes that turn assisted. You’re welcome to use either. Your next independent move can begin a new run. A forced move leaves your run as it was, and a takeback rewinds your progress.</p>
+    <p>Once you reach three, keep playing to the end. You can open <b>Games</b> and retry this position another day. This is a practice goal based on a short search. It never affects your Elo or streak.</p>`],
+  'guided-help':['Play with Merlin',`<p>Compare a move from your game with my idea. Pick either move to start its example. The arrows point out attacks, protection and key squares. Step forward or back to see each reply. If <b>Face the same reply</b> appears, play against the earlier threat on the improved board.</p>
+    <p><b>Play from here</b> lets you take over. I play the other side. I use the reply from the example, or show a strong response to a mistake. Otherwise I play at your original difficulty. Choose <b>Try it myself</b> to begin before the move.</p>
+    <p>Choose <b>Compare moves</b> at any turn to see how your last decision worked out. Use <b>Hint</b> for up to three ideas. Select one to preview, then play it or move any piece legally.</p>
+    <p>Piece points count only changes from the start of this line. A pawn is worth 1, a knight or bishop 3, a rook 5 and a queen 9. Checkmate wins regardless of points.</p>
+    <p>Use <b>← →</b> to replay and <b>Ctrl + Z</b> to take back your turn. One guided line is saved per starting move. Find it under <b>Games</b>. Results, ratings and streaks stay separate. Stockfish’s examples can miss better replies.</p>`],
   'coach-help':['In the Moonlit Library',`<p>Choose a reply or press its number to speak with Merlin. The questions change with the game and the position on the board. Longer replies have page controls. You can also use Page Up and Page Down.</p>
-    <ul><li>Use <b>Play move</b> to play the arrow on the board or <b>Show arrow</b> to see it again. Step through a line with the replay controls.</li>
-    <li>Open <b>Moves</b> and choose a turn, or play a different move on the board to see new replies.</li>
+    <ul><li>Choose <b>Play with Merlin</b> to compare moves and play an unrated continuation to the end. You can also select a move under <b>Lessons</b> and choose <b>Play on</b>.</li>
+    <li>Use <b>Play move</b> to play the arrow on the board or <b>Show arrow</b> to see it again. Step through a line with the replay controls.</li>
+    <li>Open <b>Moves</b> and choose a turn, or make a different move yourself. <b>Play this position with Merlin</b> continues from the board you created.</li>
     <li>Open <b>Lessons</b> to practise positions from this game. Hint starts off.</li>
     <li>Your <b>Journal</b> keeps Merlin’s earlier answers. Open any entry to return to that lesson.</li></ul>
     <p>Merlin uses local chess rules and short Stockfish searches. His analysis can miss tactics.</p>`],

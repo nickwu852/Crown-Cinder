@@ -12,25 +12,25 @@ function midpoint(square,black){
   const x=files.indexOf(square[0])+.5,y=8.5-Number(square[1])
   return black?[8-x,8-y]:[x,y]
 }
-function arrowSVG(move,black,small=false){
+function arrowSVG(move,black,small=false,tone=null){
   if(!move)return ''
   const [x,y]=midpoint(move.from,black), [tx,ty]=midpoint(move.to,black)
   const d=Math.hypot(ty-y,tx-x)
   if(!d)return ''
   const angle=Math.atan2(ty-y,tx-x)*180/Math.PI
   const r=small?.119:.086
-  return `<svg viewBox="0 0 8 8" class="arrow" aria-hidden="true"><g transform="translate(${x} ${y}) rotate(${angle})">
+  return `<svg viewBox="0 0 8 8" class="arrow ${tone?'link-arrow '+tone:''}" aria-hidden="true"><g transform="translate(${x} ${y}) rotate(${angle})">
     <path d="M.24 ${-r} H${d-.42} V-.25 L${d+.04} 0 L${d-.42} .25 V${r} H.24 Q.12 0 .24 ${-r} Z"/>
   </g></svg>`
 }
-export function boardMarkup(board,{flip=false,coords=true,arrow=null,last=null,mini=false,readOnly=false}={}){
+export function boardMarkup(board,{flip=false,coords=true,arrow=null,last=null,marks=null,focus=null,mini=false,readOnly=false}={}){
   const cells=range(64).map(i=>{
     const square=place(i,flip), p=board.get(square), row=Math.floor(i/8), col=i%8
     const tag=mini?'span':'button'
     const recent=arrow||last
     const from=recent?.from===square,to=recent?.to===square
     const check=p?.type==='k'&&board.isCheck()&&board.turn()===p.color
-    const classes=['square',(row+col)%2?'dark':'light',from?'from':'',to?'to':'',check?'check':''].join(' ')
+    const classes=['square',(row+col)%2?'dark':'light',from?'from':'',to?'to':'',check?'check':'',focus===square?'spot':'',marks?.some(m=>m.to===square)?'linked':''].join(' ')
     const contents=mini?'':`type="button" data-square="${square}" aria-label="${square}${p?' '+side(p.color)+' '+names[p.type]:''}${check?', in check':''}" tabindex="${i===52?'0':'-1'}"`
     return `<${tag} class="${classes}" ${contents}>
       ${coords&&col===0?'<b class="file-rank">'+square[1]+'</b>':''}${coords&&row===7?'<b class="file-name">'+square[0]+'</b>':''}
@@ -38,7 +38,7 @@ export function boardMarkup(board,{flip=false,coords=true,arrow=null,last=null,m
     </${tag}>`
   }).join('')
   return `<div class="${mini?'mini-board':'board-frame'}"><div class="chessboard ${readOnly?'readonly':''}" ${mini?'aria-hidden="true"':'id="board" role="group" aria-label="Chessboard, '+side(board.turn())+' to move"'}>
-    ${cells}${arrowSVG(arrow,flip,mini)}
+    ${cells}${arrowSVG(arrow,flip,mini)}${marks?.map(link=>arrowSVG(link,flip,false,link.tone)).join('')||''}
   </div>${mini?'':'<i></i><i></i><i></i><i></i>'}</div>`
 }
 

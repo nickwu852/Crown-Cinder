@@ -1,5 +1,5 @@
 CROWN & CINDER
-Offline chess for one player   /   Version 1.1
+Offline chess for one player   /   Version 1.2.0
 
 On Windows 10 or 11 x64, extract the entire ZIP to a folder, then open
 Crown & Cinder.exe. Keep the resources and other files next to it.
@@ -31,6 +31,39 @@ Learn
   Local coaching uses chess rules and Stockfish searches. Its short
   analysis can miss tactics. No ChatGPT service is used.
 
+Play it out with Merlin
+  Choose Review with Merlin > Where could I improve? > Show me why.
+  Or open Games, pick a finished match and choose Play with Merlin.
+  To pick a particular move, use the review's Lessons or Moves tab.
+  After a personal challenge, you can continue from a solution or
+  explore the consequences of an unsuccessful attempt.
+
+  Compare Your move with Merlin's idea. Each step is one move by
+  either side. See the reply shows one possible continuation. Merlin
+  tells you when your opponent played a different reply. Choose an
+  outcome card to jump to that step. Face the same reply lets you
+  play against the earlier threat when it can still be tried.
+
+  Play from here hands you your original colour. Try it myself goes
+  back to the decision. Merlin plays the other side to checkmate or
+  a draw. He can show a strong reply to a mistake even on Gentle.
+  Use Compare moves for the last decision or Take back to retry it.
+  Remember returns to the original lesson without giving up your game.
+  When Merlin can identify what changed, choose See that position to
+  replay the defence or exchange. Even if you lost later, you can see
+  what went right and revisit a different mistake from the finish.
+
+  Hint starts off. Turn it on to preview up to three legal ideas.
+  Choose any of them or make your own move. A single option means
+  there is only one legal move. The diamonds mark three steady moves
+  in a row without help. Tap them for details. You can keep playing
+  after all three light up.
+
+  Your guided line saves after each move. Reopen it from Games.
+  Try again starts the position without showing the answer. You can
+  keep one guided line per starting move in each match. Guided play
+  leaves the original game, rating, streak and badges unchanged.
+
 Journey and sound
   Your highest rating unlocks new forms. Open an earned character
   sheet in Journey to zoom in or equip the armour for your next game.
@@ -40,7 +73,8 @@ Journey and sound
 
 Controls
   F11 toggles full screen. F flips the board. Ctrl+Z takes back a turn
-  in practice. Use Tab to reach the board and arrows plus Enter to move.
+  in practice or a guided game. Use Tab to reach the board and arrows
+  plus Enter to move.
   Use the review controls or left/right arrows outside the board to replay.
   Escape closes a panel, clears a selection or leaves the current screen.
 

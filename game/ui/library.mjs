@@ -34,7 +34,7 @@ function dialogue(s){
     ${action||`<div class="reply-caption">${portrait(s.g.hero)}<span>Your reply</span><i></i><b>✦</b></div>`}
     <div class="replies" role="group" aria-label="Choose your reply">
       ${choices.map((q,i)=>btn('reply',`<kbd>${i+1}</kbd><span>${esc(q.label)}</span>${icon('ChevronRight',17)}`,
-        'reply',q.id,'aria-keyshortcuts="'+(i+1)+'"'+(pending||q.disabled?' disabled':''))).join('')}
+        q.id==='guided'?'reply guide-link':'reply',q.id,'aria-keyshortcuts="'+(i+1)+'"'+(pending||q.disabled?' disabled':''))).join('')}
     </div>
   </div>`
 }

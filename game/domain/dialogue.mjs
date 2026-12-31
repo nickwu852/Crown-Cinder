@@ -3,6 +3,7 @@ import {fenAt,names,side,moveNumber,timeline} from './chess.mjs'
 import {realms,playerScore} from './kingdoms.mjs'
 import {played,suggest,why,describeNotation} from './teaching.mjs'
 import {answer} from './coach.mjs'
+import {firstFeedback} from './insights.mjs'
 
 // A review is a dialogue tree. Choice ids are resolved again against the
 // current position at selection time. Only Practice accepts open questions.
@@ -81,7 +82,8 @@ export function conversation(s){
     choices.push(main)
   }else{
     if(move&&item.topic!=='read')choices.push({id:'read',label:'What does '+move.san+' mean?'})
-    if(move&&item.line.length>focus+1)
+    if(r)choices.push({id:'guided',label:'Show me why. Let’s play it out.',ply:r.ply})
+    else if(move&&item.line.length>focus+1)
       choices.push({id:'continue',label:'What happens next?'})
     if(r)choices.push({id:'retry',label:'Let me try move '+(1+Math.floor(r.ply/2))+' again.',ply:r.ply})
     if(choices.length<3)choices.push(boardTopic)
@@ -121,7 +123,11 @@ export async function replyTo(engine,s,id){
       return {...next,text:[actual?played(m,g.color):suggest(m,g.color,false),why(m,g.color)].filter(Boolean).join(' ')}
     }
     case 'good':return answer(engine,g,'What did I do well?',g.moves.length)
-    case 'key':return answer(engine,g,'Key mistake',g.moves.length)
+    case 'key':{
+      const response=await answer(engine,g,'Key mistake',g.moves.length)
+      const report=g.review?.find(x=>x.ply===response.ply)
+      return report?.loss>.06?{...response,text:firstFeedback(g,report)}:response
+    }
     case 'opening':{
       const intro=await answer(engine,g,'Opening',g.moves.length)
       return {...intro,ply:0,line:g.moves.slice(0,6).map(m=>m.san),kind:'played'}

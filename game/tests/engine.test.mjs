@@ -5,6 +5,8 @@ import fs from 'node:fs'
 import {Chess} from 'chess.js'
 import {NativeEngine,parseInfo,validatedSearch} from '../desktop/engine.mjs'
 import {asEngine,opponentMove,Reviews,chatWithMerlin} from '../domain/play.mjs'
+import {lessonRoot,compareMoves,guidedHints,guidedReply,saveLesson,loadLesson} from '../domain/guided.mjs'
+import {contrast,moveInsight} from '../domain/insights.mjs'
 import {realms} from '../domain/kingdoms.mjs'
 import {fixture,fools} from './fixtures.mjs'
 import {fileURLToPath} from 'node:url'
@@ -66,5 +68,41 @@ test('Full Stockfish 19 plays every level, analyses and answers locally',{skip:!
     assert.equal(trial.line[0],'e4')
     assert.equal(trial.kind,'example')
     assert.match((await chatWithMerlin(engine,g,'What if e5?',0)).text,/legal/)
+  }finally{host.close()}
+})
+
+test('Guided play with real Stockfish keeps replying after the demonstration and respects a saved mid-turn position',
+  {skip:!fs.existsSync(exe),timeout:60000},async()=>{
+  const host=new NativeEngine(exe),engine=asEngine(spec=>host.search(spec))
+  try{
+    const {g,db}=fixture(fools)
+    const rating=db.rating
+    const comp=await compareMoves(engine,lessonRoot(g,2),'g4','e3')
+    assert.equal(comp.played.result.winner,'b')
+    assert.ok(comp.alternative.moves.length>=6)
+    assert.match(contrast(comp,'alternative').text,/h4/)
+    const trail=['e2e3','d8h4']
+    for(let turn=0;turn<5;turn++){
+      const state=lessonRoot(g,2,trail)
+      assert.equal(state.board.turn(),g.color)
+      const choices=await guidedHints(engine,state)
+      assert.equal(choices.length,Math.min(3,state.board.moves().length))
+      if(!turn)assert.ok(choices.some(m=>m.lan==='g2g3'))
+      trail.push(turn?choices[0].lan:'g2g3')
+      const mid=lessonRoot(g,2,trail)
+      if(mid.result)break
+      const saved=saveLesson(db,mid)
+      const {state:resumed}=loadLesson(db,JSON.parse(JSON.stringify(saved)))
+      const answer=await guidedReply(engine,resumed,null,()=>.99)
+      trail.push(answer.lan)
+      const replied=lessonRoot(g,2,trail)
+      const info=moveInsight(replied.moves.at(-1),'w',replied.moves.at(-2),replied.result,true)
+      assert.ok(info.text.length>0)
+      if(replied.result)break
+    }
+    assert.ok(trail.length>comp.alternative.moves.length)
+    assert.equal(db.rating,rating)
+    assert.equal(db.games.length,1)
+    assert.equal(g.moves.at(-1).san,'Qh4#')
   }finally{host.close()}
 })

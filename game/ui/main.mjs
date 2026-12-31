@@ -5,8 +5,11 @@ import {asEngine,Reviews,opponentMove,recordMove,undo,resign,chatWithMerlin,chat
 import {puzzles,choices,exercise,assess,answerText,practiceQueue} from '../domain/study.mjs'
 import {header,history,journey,lobby,lessons,welcome} from './hall.mjs'
 import {match,review,drill} from './match.mjs'
+import {mentor} from './mentor.mjs'
+import {guidance,canPlay,variationRoot} from './guidance.mjs'
 import {analysisStatus} from './chat.mjs'
 import {reviewPane,fitDialogue} from './library.mjs'
+import {firstFeedback} from '../domain/insights.mjs'
 import {conversation,replyTo} from '../domain/dialogue.mjs'
 import {boardInput,glide} from './board.mjs'
 import {dialog} from './dialogs.mjs'
@@ -18,7 +21,7 @@ import {createCast} from './cast/controller.mjs'
 const host=window.cinder,engine=asEngine(input=>host.search(input))
 const app=document.getElementById('app'),modal=document.getElementById('dialog')
 const stage=window.createStage(document.getElementById('scenery'))
-const screens={welcome,lobby,journey,lessons,games:history,match,review,drill}
+const screens={welcome,lobby,journey,lessons,games:history,match,review,drill,mentor}
 const s={
   screen:'welcome',db:null,g:null,board:null,flip:false,ply:0,branch:[],demo:null,preview:null,
   filter:'all',month:new Date(),lessonTab:'library',returnToReview:false,study:null,tab:'talk',tale:{menu:'main'},
@@ -56,12 +59,14 @@ function selectScreen(name){
   if(settleDays(s.db))save()
   render({reset:true})
 }
+const guide=guidance(s,{engine,render,save,selectScreen,notify,ding})
 const input=boardInput({
   state:()=>({
     board:s.board,targets:s.db?.settings.targets,
     enabled:!modal.open&&(
       (s.screen==='match'&&s.g===s.db.active&&!s.preview&&s.board.turn()===s.g.color)||
       (s.screen==='review'&&!s.board.isGameOver())||
+      (s.screen==='mentor'&&canPlay(s))||
       (s.screen==='drill'&&!s.study.testing&&!s.study.feedback?.correct&&!s.study.feedback?.shown))
   }),
   play:playMove,
@@ -71,8 +76,8 @@ const input=boardInput({
 })
 function stageTheme(){
   const {db,screen}=s
-  const tutorial=['review','drill','lessons'].includes(screen)
-  const world=screen==='match'||screen==='review'?s.g.world:
+  const tutorial=['review','drill','lessons','mentor'].includes(screen)
+  const world=screen==='match'||screen==='review'||screen==='mentor'?s.g.world:
     screen==='drill'?s.study.task.game?.world??2:db.settings.world
   const r=realms[world]
   const scenery=s.scenery=screen==='welcome'||tutorial?4:screen==='journey'?2:world
@@ -84,7 +89,7 @@ function stageTheme(){
   for(const [key,color] of Object.entries({accent:r.accent,deep:r.dark,swatch:r.swatch,light:r.light}))
     style.setProperty('--'+key,color)
   style.setProperty('--floor',scenery===2?'56.9%':scenery===3?'60.1%':'58.8%')
-  stage(scenery,!db.settings.motion?0:['lobby','welcome'].includes(screen)?24:['match','drill','review'].includes(screen)?14:8)
+  stage(scenery,!db.settings.motion?0:['lobby','welcome'].includes(screen)?24:['match','drill','review','mentor'].includes(screen)?14:8)
 }
 function render({reset=false,bottom=false,focusMove=false,preserveFocus=true}={}){
   const scroll={}
@@ -248,6 +253,7 @@ function begin(world,mode,color){
 function playMove(lan,dragged=false){
   if(s.screen==='match')return apply(lan,'player',dragged)
   if(s.screen==='drill')return attempt(lan,dragged)
+  if(s.screen==='mentor')return guide.move(lan,dragged)
   if(s.screen==='review'){
     const m=s.board.move(lan)
     s.branch.push(m.san)
@@ -363,6 +369,7 @@ async function chooseReply(id){
   if(id==='main'||id==='board')return speak(id)
   if(id==='lessons')return action('tab','moments')
   if(id==='explain')return action('explain',choice.ply)
+  if(id==='guided')return guide.enter(g,choice.ply)
   if(id==='retry')return action('challenge',g.id+':'+choice.ply)
   pending.add(g.id)
   refreshReviewPanel()
@@ -447,6 +454,7 @@ function reveal(){
   render()
 }
 function back(){
+  if(s.screen==='mentor')return guide.leave()
   if(s.screen==='drill')return leaveTask()
   if(s.screen==='review')return selectScreen(s.back)
   selectScreen('lobby')
@@ -463,11 +471,35 @@ function takeback(){
 
 async function action(key,value){
   const {db,g}=s,prefs=db.settings
+  if(key==='guide-progress')return show('guided-progress')
+  if(key.startsWith('guide-'))return guide.action(key.slice(6),value)
   switch(key){
+    case 'guided-variation':{
+      const variation=variationRoot(s)
+      if(variation)return guide.enter(g,variation.index,'variation',variation)
+      return
+    }
+    case 'guided':{
+      if(value!=='key')return guide.enter(g,+value)
+      const reports=g.review||s.analysis.jobs.get(g.id)?.partial||[]
+      const choice=reports.slice().sort((a,b)=>b.loss-a.loss)[0]
+      const ply=choice?.ply??g.moves.findLastIndex(m=>m.color===g.color)
+      if(ply>=0)return guide.enter(g,ply)
+      return
+    }
+    case 'guided-retry':case 'guided-resume':{
+      const [id,ply]=value.split(':')
+      return guide.enter(db.games.find(game=>game.id===id),+ply,key==='guided-retry'?'retry':'resume')
+    }
+    case 'guided-task':{
+      const {task,feedback}=s.study
+      if(!task.game||!feedback)return
+      return guide.enter(task.game,task.report.ply,feedback.shown||feedback.correct?'solution':'attempt',feedback)
+    }
     case 'lobby':case 'games':case 'lessons':case 'journey':
       if(key==='journey')s.month=new Date()
       return selectScreen(key)
-    case 'ratings':case 'levels':case 'settings':case 'credits':case 'coach-help':case 'controls':
+    case 'ratings':case 'levels':case 'settings':case 'credits':case 'coach-help':case 'guided-help':case 'controls':
       return show(key)
     case 'fishtest':
       s.invite=false
@@ -586,7 +618,7 @@ async function action(key,value){
       const r=(g.review||s.analysis.jobs.get(g.id)?.partial)?.find(row=>row.ply===+value)
       if(!r)return
       const strong=r.loss<=.06
-      const record=chatItem('coach',r.text,r.ply,{topic:'move',question:'Explain my move '+(Math.floor(r.ply/2)+1)+'.',
+      const record=chatItem('coach',firstFeedback(g,r),r.ply,{topic:'move',question:'Explain my move '+(Math.floor(r.ply/2)+1)+'.',
         line:strong?[r.played]:r.bestLine,kind:strong?'played':'alternative',ply:r.ply})
       g.chat.push(record)
       save()
@@ -675,13 +707,18 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&s.screen==='welcome'&&!e.target.closest('button')){
     selectScreen('lobby');return
   }
-  if(e.key.toLowerCase()==='f'&&!e.ctrlKey&&!e.metaKey&&['match','drill','review'].includes(s.screen)){
+  if(e.key.toLowerCase()==='f'&&!e.ctrlKey&&!e.metaKey&&['match','drill','review','mentor'].includes(s.screen)){
     s.flip=!s.flip
     render()
   }
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&s.screen==='match'){
     e.preventDefault()
     takeback()
+  }
+  if(s.screen==='mentor'){
+    const dir={ArrowLeft:'prev',ArrowRight:'next',Home:'first',End:'last'}[e.key]
+    if(dir){e.preventDefault();guide.seek(dir)}
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();guide.action('undo')}
   }
   if(s.screen==='review'){
     if(s.tab==='talk'&&/^[1-4]$/.test(e.key)&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.repeat){
