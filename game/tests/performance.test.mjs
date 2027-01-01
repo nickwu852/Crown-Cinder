@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {frame,performancePlan,signatures} from '../ui/cast/performance.mjs'
 import {fresh,openingSettings,ranks,realms} from '../domain/kingdoms.mjs'
-import {recordingScript,allCourseSpeech,counts,sheet} from '../tools/voice-script.mjs'
+import {recordingScript,allCourseSpeech,counts,sheet,spokenText} from '../tools/voice-script.mjs'
 import {Chess} from 'chess.js'
 import {allLessons,getLesson} from '../domain/courses/index.mjs'
 
@@ -78,6 +78,18 @@ test('The voice sheet is deduplicated, covers every authored step and omits save
   assert.deepEqual(counts([{text:'A ♞ on f3.'}]),{clips:1,words:4,characters:10})
   assert.equal(list.flatMap(p=>p.uses).filter(u=>u.kind==='question').length,
     allLessons.reduce((n,e)=>n+getLesson(e.id).steps.length,0))
+})
+
+test('The optional reading column expands squares and arrows without changing captions or clip IDs',()=>{
+  assert.equal(spokenText('Move the knight from h4 to g2.'),'Move the knight from H four to G two.')
+  assert.equal(spokenText('Rook a1 → a8, check.'),'Rook A- one to A- eight, check.')
+  assert.equal(spokenText('A plan for h9 and a10.'),'A plan for h9 and a10.')
+  for(const file of 'abcdefgh')for(let n=1;n<=8;n++){
+    assert.match(spokenText(file+n),/^[A-H]-? (one|two|three|four|five|six|seven|eight)$/)
+  }
+  const example=[{id:'sample',text:'Look at "f6".',uses:[{course:'a',lesson:'b',step:1,kind:'question',move:''}]}]
+  const [header,row]=sheet(example).split('\r\n')
+  assert.equal(sheet(example,true),header+',"Say"\r\n'+row+',"Look at ""F six""."\r\n')
 })
 
 test('The expanded recording bank covers every legal preset response exactly once',async()=>{

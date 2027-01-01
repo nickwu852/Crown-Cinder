@@ -60,6 +60,8 @@ Chess.js compiles each exercise on first use. Preset exercises teach a specific 
 
 From `game/`, run `npm run voice-script` for counts. Add `-- ../work/merlin.csv` for the authored recording sheet. Run `npm run voice-script -- --all-moves ../work/merlin-complete.csv` to include the complete response to every legal attempt at each preset decision. The two sheets overlap. Choose one for a recording project.
 
+Add `--spoken` for a second column of English narration and its word and character counts. For example, `npm run voice-script -- --spoken --all-moves ../work/merlin-voiced.csv` keeps the original caption and its clip ID. The **Say** column reads `d6` as “D six” and `→` as “to”. The hyphen after the letter A helps English speech engines distinguish a square from an article. Audition the output on the chosen voice before a full recording run.
+
 The exporter reads the course definitions, uses the same chess rules as the Lessons screen and never reads a save. It groups identical text, hashes the text for a stable clip ID and lists the first use and number of references. The authored sheet contains retry fragments. The full sheet replaces these with complete responses. Player-specific reviews, practice conversations, menu labels and board notation are outside both counts. This tool produces text only. Merlin’s in-game captions remain silent.
 
 ## Guided games

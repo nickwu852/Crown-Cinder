@@ -71,24 +71,48 @@ export function counts(phrases){
     characters:phrases.reduce((n,p)=>n+Array.from(p.text).length,0)
   }
 }
-export function sheet(list){
+// Preserve the caption and clip ID. The separate narration column is a
+// reading aid for English TTS. Some engines read a bare A as an article.
+const numbers=['','one','two','three','four','five','six','seven','eight']
+export function spokenText(text){
+  return text.replace(/\b([a-h])([1-8])\b/g,(_,file,rank)=>
+    file.toUpperCase()+(file==='a'?'- ':' ')+numbers[rank]).replaceAll(' → ',' to ')
+}
+export function sheet(list,spoken=false){
   const rows=[['Clip','Course','Lesson','Step','Role','Move','References','Text'],
     ...list.map(({id,text,uses})=>{
       const {course,lesson,step,kind,move}=uses[0]
       return [id,course,lesson,step,kind,move,uses.length,text]
     })]
+  if(spoken){
+    rows[0].push('Say')
+    for(const row of rows.slice(1))row.push(spokenText(row.at(-1)))
+  }
   const csv=rows.map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n')
   return '\uFEFF'+csv+'\r\n'
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const args=process.argv.slice(2)
   const full=args.includes('--all-moves')
-  const file=args.find(arg=>arg!=='--all-moves')
+  const spoken=args.includes('--spoken')
+  const paths=args.filter(arg=>arg!=='--all-moves'&&arg!=='--spoken')
+  if(paths.length>1||paths.some(p=>p.startsWith('--')))
+    throw Error('Usage: node tools/voice-script.mjs [--all-moves] [--spoken] [output.csv]')
+  const [file]=paths
   const list=full?await allCourseSpeech():recordingScript()
   const core=['question','solution']
   const firstRun=[...core,'principle','reply']
   const select=fields=>list.filter(p=>p.uses.some(u=>fields.includes(u.kind)))
-  console.table({questionsAndSolutions:counts(select(core)),firstPass:counts(select(firstRun)),
-    [full?'allCourseSpeech':'authored']:counts(list)})
-  if(file)writeFileSync(file,sheet(list))
+  const stats=items=>{
+    const result=counts(items)
+    if(spoken){
+      const audio=counts(items.map(p=>({text:spokenText(p.text)})))
+      result.spokenWords=audio.words
+      result.spokenCharacters=audio.characters
+    }
+    return result
+  }
+  console.table({questionsAndSolutions:stats(select(core)),firstPass:stats(select(firstRun)),
+    [full?'allCourseSpeech':'authored']:stats(list)})
+  if(file)writeFileSync(file,sheet(list,spoken))
 }
