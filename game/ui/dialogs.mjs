@@ -18,6 +18,7 @@ function settings({db,scenery}){
     </label>
     ${toggle('sound','Sound effects','Moves, captures, check and game results.','Volume2')}
     ${toggle('motion','Animation','Scenery, characters and piece movement.','Waves')}
+    ${toggle('cinematics','Play endings automatically','Show the full scene after a match when animation is on.','Play')}
     ${toggle('autoExplain','Play Merlin’s captions automatically','Switch off to advance each caption yourself.','MessageCircle')}
     ${toggle('targets','Show legal moves','Mark destinations for the selected piece.','Target')}
     ${toggle('coords','Board coordinates','Label the ranks and files.','TableProperties')}
@@ -122,7 +123,8 @@ const help={
     <p>Merlin uses local chess rules and short Stockfish searches. His analysis can miss tactics.</p>`],
   controls:['How to play',`<p>Click a piece and its destination, or drag and release. Move your king two squares to castle. When a pawn reaches the last rank, choose the piece you want.</p>
     <p>Use Tab to reach the board, the arrow keys to move focus and Enter or Space to select squares. Escape clears the selection.</p>
-    <ul><li><b>F</b> flips the board.</li><li>In guided play, <b>D</b> toggles Details. With no button selected, <b>Space</b> pauses, resumes or replays the explanation. In manual mode it advances one caption.</li><li><b>Ctrl + Z</b> undoes your last turn in practice.</li><li><b>F11</b> switches full screen on and off.</li><li>In review, <b>← →</b> step through moves when the board is unfocused. <b>Home</b> and <b>End</b> jump to either end.</li></ul>
+    <ul><li><b>F</b> flips the board.</li>
+    <li><b>Escape</b> skips an ending. Choose <b>Watch endings</b> in the play hall to see both takes without playing a match.</li><li>In guided play, <b>D</b> toggles Details. With no button selected, <b>Space</b> pauses, resumes or replays the explanation. In manual mode it advances one caption.</li><li><b>Ctrl + Z</b> undoes your last turn in practice.</li><li><b>F11</b> switches full screen on and off.</li><li>In review, <b>← →</b> step through moves when the board is unfocused. <b>Home</b> and <b>End</b> jump to either end.</li></ul>
     <p>The game saves after every move. Use <b>Leave &amp; save</b> to continue later. Finish your current game before starting another.</p>`]
 }
 export function dialog(s,id){

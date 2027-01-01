@@ -42,7 +42,7 @@ function stone(c,x,y,r,tint){
   line(c,'M-10 0L0 -14 10 0 0 14Z',cream,1.5)
   c.restore()
 }
-function knight(c,x,y,s){
+export function knight(c,x,y,s){
   c.save()
   c.translate(x,y);c.scale(s,s)
   shape(c,'M-14 12Q2 -2 -2 -10L-12 -4 -18 -8 -11 -21 -13 -29 -3 -24Q21 -25 15 12Z','#ed992d',wine,3)

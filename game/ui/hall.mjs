@@ -71,6 +71,7 @@ export function lobby({db}){
       ${plaque(esc(db.name),ranks[player].name,'player')}
       ${plaque(rival.rival,rival.title,'enemy')}
     </div>
+    ${db.settings.motion?btn('theatre',icon('Play',16)+' Watch endings','watch-endings'):''}
     <div class="dock ${active?'resume':''}">
       ${active?`<section class="resume-box">
         <div>${portrait(active.hero)}${portrait(7+world)}</div>

@@ -1,3 +1,5 @@
+import {performanceEffects} from './cast/foley.mjs'
+
 // All clips live in resources/app/score. Web Audio loops on the sample
 // boundary, and the music clock never depends on the animation frame rate.
 export const soundtrack=[
@@ -105,13 +107,14 @@ export function mix(settings,scenery,inMatch=false){
 export function stopResult(){
   serial++
   if(!cue)return
-  const {node,gain}=cue
+  const {node,gain,stopEffects}=cue
   cue=null
   fade(gain.gain,0,.15)
   node.stop(context.currentTime+.17)
+  stopEffects?.(context.currentTime+.17)
   fade(duck.gain,1,.45)
 }
-export async function resultCue(id){
+export async function resultCue(id,plan){
   if(!prefs.sound||!outcomes.includes(id)||!context)return
   try{
     stopResult()
@@ -128,6 +131,7 @@ export async function resultCue(id){
     duck.gain.setValueAtTime(.2,now+buffer.duration*.61)
     duck.gain.linearRampToValueAtTime(1,now+buffer.duration)
     node.start(now+.04)
+    if(plan)cue.stopEffects=performanceEffects(context,gain,plan,now+.04)
   }catch{ /* The score is optional. */ }
 }
 

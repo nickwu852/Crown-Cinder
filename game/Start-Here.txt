@@ -1,5 +1,5 @@
 CROWN & CINDER
-Offline chess for one player   /   Version 1.3.0
+Offline chess for one player   /   Version 1.4.0
 
 On Windows 10 or 11 x64, extract the entire ZIP to a folder, then open
 Crown & Cinder.exe. Keep the resources and other files next to it.
@@ -16,6 +16,18 @@ Play
   only compares results against the four local difficulty settings.
   Click a piece and its destination or drag. To castle, move the king
   two squares. The game automatically saves after every move.
+
+Match endings
+  In the play hall, choose a rival and select Watch endings. Try
+  You win, Draw or a rival victory. Other take changes the scene.
+  Choose Back or press Escape to return. Previews use your equipped
+  armour and leave your saved match and progress untouched.
+
+  After a match, press Escape to skip the ending. Choose Replay ending
+  for a second take, or Review with Merlin to study the game.
+  Turn off Settings > Play endings automatically to keep movement
+  during play and go straight to the result. Turning off Animation
+  also hides the preview and replay controls.
 
 Courses
   Choose Lessons > Courses for 46 exercises in seven chapters.
@@ -97,7 +109,7 @@ Journey and sound
   sheet in Journey to zoom in or equip the armour for your next game.
   A small banner appears at the top right when you earn a badge.
   Each realm has its own music. Adjust the volume, sound effects and
-  animation in Settings. Replay ending shows an alternate performance.
+  animation in Settings.
 
 Controls
   F11 toggles full screen. F flips the board. Ctrl+Z takes back a turn

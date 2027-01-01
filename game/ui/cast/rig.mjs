@@ -1,6 +1,7 @@
 import {cast,sheets} from '../kit.mjs'
 import {skeletons} from './skeletons.mjs'
 import {drawItem,drawFinish,shine} from './weapons.mjs'
+import {glow,ivory,leaf,oval,sparkle,tint} from './effects.mjs'
 
 const atlases=new Map()
 const radians=Math.PI/180
@@ -115,6 +116,14 @@ function foldSmile(c,p){
   c.stroke(new Path2D('M174 135 Q182 130 192 136'))
   c.restore()
 }
+// Capture the actual grip and tip in the destination canvas. Effects use
+// these pins after every shoulder, wrist and camera transform.
+function weaponTip(c,id,p){
+  const offset=id===9?[4*Math.sin(p.time*1.9),-102-p.rise*.45]:
+    id===5||id===6?[4+Math.sin(p.time*(id===5?1.4:2.1))*3+12*p.salute,-49-p.rise]:
+    id===1||id===3||id===8?[-4,-6]:[0,id===7?-104:id===0?-124:-148]
+  return c.getTransform().transformPoint({x:offset[0],y:offset[1]})
+}
 function arm(c,rig,p,dir,armed){
   const {r,id}=rig
   const [gx,gy]=r.grip,[ex,ey]=r.elbow,[sx,sy]=r.shoulder
@@ -136,6 +145,8 @@ function arm(c,rig,p,dir,armed){
   }
   c.save()
   c.translate(gx,gy)
+  const hand=c.getTransform().transformPoint({x:0,y:0})
+  let tip=hand
   // Counter-rotate the wrist, keeping the implement balanced in world space.
   c.rotate((dir*(p.arm+p.elbow+p.angle)-dir*p.lean)*radians)
   if(rig.mace){
@@ -152,10 +163,12 @@ function arm(c,rig,p,dir,armed){
     c.scale(1+.12*p.lift,1+.04*p.lift)
     c.translate(-120,-294)
     rig.mace(c,293)
+    tip=c.getTransform().transformPoint({x:120,y:357})
     shine(c,120,357,54,'#ff6d14',Math.max(0,.16+p.glint*.23+p.magic*.55-p.dark))
     if(p.dark)fill(c,120,357,27,28,'rgba(30,9,24,.7)')
   }else if(armed){
     c.scale(dir,1)
+    tip=weaponTip(c,id,p)
     drawItem(c,id,r,p)
   }
   c.restore()
@@ -164,14 +177,47 @@ function arm(c,rig,p,dir,armed){
     rig.arm(c,gy-rad*.75-1)
   }
   c.restore()
+  return {hand,tip}
 }
 export function drawRig(c,rig,p,armed){
-  const {r,id,height,foot}=rig,dir=id<7?1:-1
+  const {height}=rig
   const size=c.canvas.width
   c.setTransform(1,0,0,1,0,0)
   c.clearRect(0,0,size,c.canvas.height)
   const scale=size/(2*height)
   c.setTransform(scale,0,0,scale,size/2,c.canvas.height*.90625)
+  const pins=drawFigure(c,rig,p,armed)
+  if(armed&&p.mood==='strike'&&p.trail>0)accent(c,rig,p,pins.tip,scale)
+}
+// Keep capture and check effects in the actor's own canvas, away from the board.
+function accent(c,{id,r},p,tip,scale){
+  const u=Math.min(1,p.trail)
+  c.save()
+  c.setTransform(scale,0,0,scale,tip.x,tip.y)
+  const shield=[1,3,8].includes(id),spell=[5,6,9,10].includes(id)
+  const radius=(shield?47:spell?39:13)+(1-u)*27
+  glow(c,0,0,radius*1.85,r.light,u*.43)
+  tint(c,u,()=>{
+    if(shield||spell){
+      const a=p.time*5
+      oval(c,0,0,radius,radius,null,r.light,3.4,a,0,2.2)
+      oval(c,0,0,radius,radius,null,ivory,2.2,a,3.14,5.34)
+    }
+    const count=id===10?8:6
+    for(let i=0;i<count;i++){
+      const a=i*circle/count+p.time*3.1
+      const x=(radius+7)*Math.cos(a),y=(radius+7)*Math.sin(a)
+      if(id===7)leaf(c,x,y,a,7,i%2)
+      else sparkle(c,x,y,6+(i%2?1:5)*u,i%2?ivory:r.light,a)
+    }
+  })
+  c.restore()
+}
+// A performance can draw straight into the scene without the edges of the
+// normal portrait crop. The caller positions and scales the feet.
+export function drawFigure(c,rig,p,armed=true){
+  const {r,id,foot}=rig,dir=id<7?1:-1
+  c.save()
   c.translate(-foot[0],-foot[1]-p.air)
   c.imageSmoothingQuality='high'
   // Boots stay planted except in flight. The actor bends at the belt.
@@ -179,6 +225,16 @@ export function drawRig(c,rig,p,armed){
     const [x,y]=r.hip
     fill(c,x-25,y,16,17,r.armour)
     fill(c,x+27,y,16,17,r.armour)
+  }
+  if(id===10){
+    // The left greave is painted behind the flanges in the atlas. Mirror
+    // the hidden edge from the other greave, anchored to the planted feet.
+    c.save()
+    c.translate(483,0)
+    c.scale(-1,1)
+    c.clip(new Path2D('M258 314L302 312 322 350 316 370 327 394 327 432 258 432Z'))
+    rig.legs(c)
+    c.restore()
   }
   rig.legs(c)
   c.save()
@@ -196,7 +252,16 @@ export function drawRig(c,rig,p,armed){
     c.fillStyle='#b7a4e0'
     c.fill(new Path2D('M406 167 Q420 142 455 152 Q443 186 418 211 L424 183 Z M523 167 L542 167 Q568 186 548 244 Q535 232 536 197 Z'))
   }
-  if(id===10)fill(c,163,155,18,18,'#341f34')
+  if(id===10){
+    fill(c,163,155,18,18,'#341f34')
+    // Folds behind the raised arm. Leave the boot independent of the torso.
+    c.fillStyle='#230e21'
+    c.fill(new Path2D('M165 141L222 169 210 304 174 318 159 307 143 331 146 223Z'))
+    c.fillStyle='#3b081c'
+    c.fill(new Path2D('M163 160L183 168 170 269 151 309 154 213Z'))
+    c.fillStyle='#510b1d'
+    c.fill(new Path2D('M162 171L173 187 154 286Z'))
+  }
   c.save()
   if(id===9){
     // The knot tracks the back of the head even in the deepest bow.
@@ -230,7 +295,9 @@ export function drawRig(c,rig,p,armed){
     shine(c,914,49,28,'#ffb537',p.glint*.64+p.magic*.34)
     c.restore()
   }
-  arm(c,rig,p,dir,armed)
+  const pins=arm(c,rig,p,dir,armed)
   c.restore()
   drawFinish(c,rig,p)
+  c.restore()
+  return pins
 }

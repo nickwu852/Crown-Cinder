@@ -1,5 +1,5 @@
 import {Chess} from 'chess.js'
-import {fresh,openingSettings,createGame,unlock,realms,ranks,recordDrill,settleDays,playerScore} from '../domain/kingdoms.mjs'
+import {fresh,openingSettings,createGame,unlock,realms,ranks,recordDrill,settleDays,playerScore,heroIndex} from '../domain/kingdoms.mjs'
 import {replay} from '../domain/chess.mjs'
 import {asEngine,Reviews,opponentMove,recordMove,undo,resign,chatWithMerlin,chatItem,position,getPgn} from '../domain/play.mjs'
 import {choices,exercise,assess,answerText,practiceQueue} from '../domain/study.mjs'
@@ -20,6 +20,7 @@ import {icon,esc} from './kit.mjs'
 import {sound,mix,resultCue,stopResult} from './sound.mjs'
 import {awardQueue} from './awards.mjs'
 import {createCast} from './cast/controller.mjs'
+import {createTheatre} from './cast/theatre.mjs'
 
 const host=window.cinder,engine=asEngine(input=>host.search(input))
 const app=document.getElementById('app'),modal=document.getElementById('dialog')
@@ -33,6 +34,7 @@ const s={
 }
 const earned=awardQueue(document.getElementById('achievements'))
 const cast=createCast(app)
+const theatre=createTheatre(cast)
 let noticeTimer
 function notify(message,symbol='Info') {
   const box=document.getElementById('notice')
@@ -68,7 +70,7 @@ const guide=guidance(s,{engine,render,save,selectScreen,notify,ding})
 const input=boardInput({
   state:()=>({
     board:s.board,targets:s.db?.settings.targets,
-    enabled:!modal.open&&(
+    enabled:!modal.open&&!theatre.active&&(
       (s.screen==='match'&&s.g===s.db.active&&!s.preview&&s.board.turn()===s.g.color)||
       (s.screen==='review'&&!s.board.isGameOver())||
       (s.screen==='mentor'&&canPlay(s))||
@@ -187,13 +189,32 @@ modal.addEventListener('click',e=>{
   const b=modal.getBoundingClientRect()
   if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dismiss()
 })
-function finale(){
-  const score=playerScore(s.g)
+function finale(replay=false,last=null){
+  const {g,db}=s
+  const score=playerScore(g)
   const mood=score===.5?'draw':score?'win':'loss'
-  cast.finale(mood,s.ending++)
+  const take=s.ending++
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+  const full=db.settings.motion&&(replay||(db.settings.cinematics&&!reduced))
+  function result(){
+    if(s.screen!=='match'||s.g!==g)return
+    cast.finale(mood,take,full||reduced)
+    show('end')
+    if(!replay)earned(g.earned)
+  }
+  if(full){
+    if(replay)dismiss(true)
+    if(last){
+      if(!last.dragged)glide(last.move)
+      cast.move(last.actor,true)
+    }
+    // Leave the final position visible for a beat before clearing the board.
+    return theatre.play(g.hero,g.world,mood,take,result,last?750:0)
+  }
   resultCue(mood)
+  result()
 }
-function finish(){
+function finish(last=null){
   s.thinking++
   s.coachOpen=false
   s.preview=null
@@ -202,10 +223,8 @@ function finish(){
   s.db.fishtestPromptSeen=true
   save()
   render()
-  show('end')
-  s.ending=s.db.games.filter(g=>playerScore(g)===playerScore(s.g)).length-1
-  finale()
-  earned(s.g.earned)
+  s.ending=s.db.games.filter(g=>g.world===s.g.world&&playerScore(g)===playerScore(s.g)).length-1
+  finale(false,last)
   s.analysis.start(s.g)
 }
 function apply(lan,actor,dragged=false){
@@ -214,7 +233,7 @@ function apply(lan,actor,dragged=false){
   s.preview=null
   s.engineError=false
   ding(s.board.isCheck()?'check':move.captured?'capture':'piece')
-  if(s.g.result)finish()
+  if(s.g.result)finish({move,actor,dragged})
   else{
     save()
     render()
@@ -536,8 +555,11 @@ async function action(key,value){
       if(ok)notify(key==='pgn'?'Game exported.':'Backup exported.','Check')
       return
     }
+    case 'theatre':
+      if(s.screen==='lobby'&&prefs.motion&&!s.modal)return theatre.play(db.active?.hero??heroIndex(db),prefs.world,'loss',0)
+      return
     case 'encore':
-      if(s.modal==='end'&&s.g.result)finale()
+      if(s.modal==='end'&&s.g.result)finale(true)
       return
     case 'music':
       prefs.music=!prefs.music||prefs.volume===0
@@ -680,7 +702,7 @@ async function action(key,value){
 }
 document.addEventListener('click',e=>{
   const button=e.target.closest('button[data-action]')
-  if(!button||button.disabled)return
+  if(!button||button.disabled||theatre.active)return
   const {action:key,value}=button.dataset
   if(!['promote','option'].includes(key))ding('click')
   action(key,value).catch(err=>{
@@ -710,6 +732,10 @@ document.addEventListener('submit',e=>{
   }
 })
 document.addEventListener('keydown',e=>{
+  if(theatre.active){
+    if(e.key==='Escape'){e.preventDefault();theatre.skip()}
+    return
+  }
   if(s.modal==='sheet'&&['ArrowLeft','ArrowRight'].includes(e.key)&&!modal.querySelector('.zoomed')){
     e.preventDefault()
     action('browse',e.key==='ArrowLeft'?-1:1)

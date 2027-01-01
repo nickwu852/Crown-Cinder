@@ -59,8 +59,14 @@ export function pose(id,seconds,event,age,variant,armed=true){
       if(k==='duelist'){p.elbow+=17*load;p.angle-=12*load}
       if(k==='guard'){p.angle*=.25;p.elbow+=20*push;p.arm-=8*load}
       if(k==='wing'||k==='star'){p.air+=5*push;p.rise+=12*push;p.angle*=.25}
+      if(event==='strike'){
+        if(k==='trainee'||k==='fox')p.air+=13*flight(t,.09,.37)
+        if(k==='duelist')p.angle+=24*push-14*load
+        if(k==='guard')p.elbow+=9*recover
+        if(k==='wing'||k==='star'){p.salute=push-recover;p.rise+=11*recover}
+      }
       if(k==='lord'){
-        p.arm=4*load;p.elbow=0;p.angle=-2.5*load+1*push;p.lift=.33*load
+        p.arm=8*load+5*push;p.elbow=7*push;p.angle=-7*load-12*push;p.lift=.47*load+.14*push
         p.crouch=-8*load+5*push;p.lean=1.2*push;p.nod+=4*push
       }
     }

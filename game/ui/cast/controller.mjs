@@ -2,8 +2,12 @@ import {makeRig,drawRig} from './rig.mjs'
 import {pose} from './motion.mjs'
 
 const rigs=new Map()
+export function rigFor(id){
+  if(!rigs.has(id))rigs.set(id,makeRig(id))
+  return rigs.get(id)
+}
 export function createCast(root){
-  let group=[],key,animating=false,armed=false,raf,previous=0,began=0
+  let group=[],key,animating=false,armed=false,raf,previous=0,began=0,paused=false
   function paint(now,force=false){
     const busy=group.some(a=>a.event&&now-a.start<2500)
     if(!force&&now-previous<(busy?32:69))return
@@ -24,13 +28,13 @@ export function createCast(root){
     }
   }
   function loop(now){
-    if(!animating||document.hidden||!group.length)return
+    if(paused||!animating||document.hidden||!group.length)return
     paint(now)
     raf=requestAnimationFrame(loop)
   }
   function schedule(){
     cancelAnimationFrame(raf)
-    if(animating&&!document.hidden&&group.length)raf=requestAnimationFrame(loop)
+    if(!paused&&animating&&!document.hidden&&group.length)raf=requestAnimationFrame(loop)
   }
   document.addEventListener('visibilitychange',schedule)
   function attach(s){
@@ -52,8 +56,7 @@ export function createCast(root){
       if(!animating)actor.event=null
       actor.node=node
       node.dataset.actionState=actor.event||'idle'
-      if(!rigs.has(id))rigs.set(id,makeRig(id))
-      if(!actor.rig)rigs.get(id).then(rig=>{
+      if(!actor.rig)rigFor(id).then(rig=>{
         if(!group.includes(actor))return
         actor.rig=rig
         paint(performance.now(),true)
@@ -63,23 +66,26 @@ export function createCast(root){
     paint(performance.now(),true)
     schedule()
   }
-  function act(moods,take=0){
+  function act(moods,take=0,settled=false){
     if(!animating)return
     const now=performance.now()
     group.forEach((actor,i)=>{
       if(!moods[i])return
       actor.event=actor.node.dataset.actionState=moods[i]
-      actor.start=now
+      actor.start=settled?now-5200:now
       actor.take=take
     })
     paint(now,true)
   }
   return {
     attach,
+    pause(value){paused=value;schedule()},
     move(who,strong){
       const move=strong?'strike':'move',react=strong?'react':null
       act(who==='player'?[move,react]:[react,move])
     },
-    finale(mood,take){act([mood,{win:'loss',loss:'win',draw:'draw'}[mood]],take)}
+    finale(mood,take,settled=false){
+      act([mood,{win:'loss',loss:'win',draw:'draw'}[mood]],take,settled)
+    }
   }
 }

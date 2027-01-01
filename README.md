@@ -39,9 +39,19 @@ All opponents use the full native Stockfish 19 universal engine. Difficulty comb
 
 **Rated** is selected when you start the app. You play unassisted and receive a personal Elo update. **Practice** gives you takebacks and access to Merlin while you play. Resuming a game or choosing Rematch keeps its original rules. Both modes include full post-game review and PGN export.
 
-Each fighter has a resting stance, move and capture reactions, and two performances for each result. Choose **Replay ending** to watch the second take. Each of the four realms and the library has its own original music. Settings has separate controls for music, effects and animation.
+Each fighter reacts to moves, captures and checks. Each realm and the library has its own music. Settings has separate controls for music, sound effects and animation.
 
 ![Rated game against Lyra with separate light and dark capture trays](preview/Game-captures.webp)
+
+## Watch a match ending
+
+In the play hall, select a rival and click **Watch endings**. Choose a win, a draw or a loss, then **Other take** to see a second version. The preview uses the armour you have equipped. It leaves your match, Elo, streak and achievements untouched.
+
+![Varkos summoning a comet storm in the Kingdom of Ash](preview/Game-ending.webp)
+
+Pip calls a fox spirit, Ser Aldric raises a fortress, Lyra sets an orrery spinning and Varkos swings his mace to summon a meteor shower. Each of the seven player ranks has its own victory scene. A draw brings both fighters together for a salute.
+
+**Esc** skips to the result. **Replay ending** shows the alternate take. To go straight to the result and keep the in-game movement, turn off **Settings → Play endings automatically**. Both options leave the full review with Merlin available.
 
 ## Pick up a course
 

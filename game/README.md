@@ -56,6 +56,12 @@ To add a lesson, give it a stable, unique ID and add it to a topic file under `d
 
 Chess.js compiles each exercise on first use. Preset exercises teach a specific line. An equivalent immediate mate also succeeds in a mating step. A course run needs no engine search. The original ten IDs in `db.drills` retain stars and past calendar credits. `db.courses` is optional on older profiles. It stores the next lesson, the last lesson for each course, and a checkpoint per unfinished exercise with the step, use of help and whether a reply is pending. A relaunch reconstructs the board from the authored line. Only the last correct decision calls the existing completion logic. Browsing the index never changes a checkpoint.
 
+### Exporting Merlin’s lesson script
+
+From `game/`, run `npm run voice-script` for counts. Add `-- ../work/merlin.csv` for the authored recording sheet. Run `npm run voice-script -- --all-moves ../work/merlin-complete.csv` to include the complete response to every legal attempt at each preset decision. The two sheets overlap. Choose one for a recording project.
+
+The exporter reads the course definitions, uses the same chess rules as the Lessons screen and never reads a save. It groups identical text, hashes the text for a stable clip ID and lists the first use and number of references. The authored sheet contains retry fragments. The full sheet replaces these with complete responses. Player-specific reviews, practice conversations, menu labels and board notation are outside both counts. This tool produces text only. Merlin’s in-game captions remain silent.
+
 ## Guided games
 
 The review dialogue and personal challenges open an independent board in the Moonlit Library. A guided line starts at a decision in a completed game, keeps the player's original side and reconstructs the full legal prefix. The source game, PGN, active match and rating stay untouched.
@@ -73,7 +79,13 @@ For focused checks run `node --test tests/guided.test.mjs tests/engine.test.mjs 
 
 ## Performance and sound
 
-Each combatant uses a fixed set of pivots and cutouts in the original atlas. A shared clock drives the canvas actor through idle, move, strike, recoil and the two takes for each ending. The board and scenery draw independently. Disabling animation holds a static pose and keeps the board playable.
+Each fighter uses pivots and independent parts from the original character atlas. The renderer tracks the grip and tip of each weapon after the joints move. Checks and captures light up the item on the character’s own canvas. Full-screen effects use a separate canvas over the same animated terrain.
+
+- [performance.mjs](ui/cast/performance.mjs) selects a take, poses both fighters and sets impact times. Each player rank and rival has two victories. Draws share two ceremonies. Defeated fighters brace, recoil and settle according to their armour and the incoming attack.
+- [scene.mjs](ui/cast/scene.mjs), [heroes.mjs](ui/cast/heroes.mjs), [realms.mjs](ui/cast/realms.mjs) and [ash.mjs](ui/cast/ash.mjs) draw the effects. [foley.mjs](ui/cast/foley.mjs) adds short filtered noise bursts for weapon swings and impacts under the existing sound effects switch.
+- [theatre.mjs](ui/cast/theatre.mjs) handles playback and the play hall’s **Watch endings** preview. It receives a hero, realm, outcome and take only. A completed game saves before the scene starts. Analysis can run during playback. The result card appears when the scene finishes or the player skips it, including when a canvas or sprite fails to load.
+
+Wins and losses last 4.2 seconds. Draws last 3.8 seconds. The two takes alternate per realm and outcome. **Play endings automatically** can be switched off independently of **Animation**. The operating system’s reduced motion setting suppresses automatic scenes. Turning **Animation** off also removes manual previews and replays.
 
 The Web Audio mixer reads only named local tracks through the preload bridge. It fades between scenes, softens the score under the result cue and suspends playback while the window is hidden. The loops last 96 seconds and use these tempos.
 

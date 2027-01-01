@@ -41,7 +41,7 @@ export function fresh() {
     schema:1, name:'You', rating:700, peak:700, rated:0,
     days:{}, streak:0, longest:0, lastDay:null, freezes:1, earnedDays:0,
     games:[], active:null, awards:{}, drills:{}, reviewed:[], fishtestPromptSeen:false,
-    settings:{world:0,mode:'rated',side:'w',appearance:null,motion:true,sound:true,music:true,volume:40,
+    settings:{world:0,mode:'rated',side:'w',appearance:null,motion:true,cinematics:true,sound:true,music:true,volume:40,
       targets:true,coords:true,autoFreeze:true,autoExplain:true}
   }
 }
@@ -51,7 +51,8 @@ export function fresh() {
 export function openingSettings(db){
   const settings=db.settings
   const mode=db.active?.mode??'rated'
-  const changed=settings.mode!==mode||settings.music==null||settings.volume==null
+  const changed=settings.cinematics==null||settings.mode!==mode||settings.music==null||settings.volume==null
+  settings.cinematics??=true
   settings.mode=mode
   settings.music??=settings.sound
   settings.volume??=40
