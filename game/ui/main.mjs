@@ -2,8 +2,10 @@ import {Chess} from 'chess.js'
 import {fresh,openingSettings,createGame,unlock,realms,ranks,recordDrill,settleDays,playerScore} from '../domain/kingdoms.mjs'
 import {replay} from '../domain/chess.mjs'
 import {asEngine,Reviews,opponentMove,recordMove,undo,resign,chatWithMerlin,chatItem,position,getPgn} from '../domain/play.mjs'
-import {puzzles,choices,exercise,assess,answerText,practiceQueue} from '../domain/study.mjs'
-import {header,history,journey,lobby,lessons,welcome} from './hall.mjs'
+import {choices,exercise,assess,answerText,practiceQueue} from '../domain/study.mjs'
+import {header,history,journey,lobby,welcome} from './hall.mjs'
+import {lessons} from './curriculum.mjs'
+import {coursePlay,courseController} from './course-play.mjs'
 import {match,review,drill} from './match.mjs'
 import {mentor} from './mentor.mjs'
 import {createNarration} from './spotlight.mjs'
@@ -61,6 +63,7 @@ function selectScreen(name){
   render({reset:true})
 }
 const narration=createNarration()
+const courses=courseController(s,{app,selectScreen,render,save,ding,earned,notify})
 const guide=guidance(s,{engine,render,save,selectScreen,notify,ding})
 const input=boardInput({
   state:()=>({
@@ -69,7 +72,8 @@ const input=boardInput({
       (s.screen==='match'&&s.g===s.db.active&&!s.preview&&s.board.turn()===s.g.color)||
       (s.screen==='review'&&!s.board.isGameOver())||
       (s.screen==='mentor'&&canPlay(s))||
-      (s.screen==='drill'&&!s.study.testing&&!s.study.feedback?.correct&&!s.study.feedback?.shown))
+      (s.screen==='drill'&&!s.study.testing&&
+        (s.study.lesson?!s.study.feedback&&!s.study.replay:!s.study.feedback?.correct&&!s.study.feedback?.shown)))
   }),
   play:playMove,
   promote:moves=>{s.promotions=moves;show('promote')},
@@ -80,9 +84,9 @@ function stageTheme(){
   const {db,screen}=s
   const tutorial=['review','drill','lessons','mentor'].includes(screen)
   const world=screen==='match'||screen==='review'||screen==='mentor'?s.g.world:
-    screen==='drill'?s.study.task.game?.world??2:db.settings.world
+    screen==='drill'?s.study.course?.world??s.study.task.game?.world??2:db.settings.world
   const r=realms[world]
-  const scenery=s.scenery=screen==='welcome'||tutorial?4:screen==='journey'?2:world
+  const scenery=s.scenery=screen==='drill'&&s.study.course?world:screen==='welcome'||tutorial?4:screen==='journey'?2:world
   mix(db.settings,scenery,screen==='match')
   document.body.dataset.page=screen
   document.body.dataset.world=String(scenery)
@@ -105,7 +109,9 @@ function render({reset=false,bottom=false,focusMove=false,preserveFocus=true}={}
   narration.clear()
   input.reset()
   stageTheme()
-  app.innerHTML=(s.screen==='welcome'?'':header(s))+screens[s.screen](s)
+  const course=s.screen==='drill'&&s.study.lesson
+  app.innerHTML=(s.screen==='welcome'?'':header(s))+(course?coursePlay(s):screens[s.screen](s))
+  if(course)courses.attach()
   cast.attach(s)
   if(s.screen==='mentor')narration.attach(s)
   fitDialogue(s)
@@ -257,7 +263,7 @@ function begin(world,mode,color){
 }
 function playMove(lan,dragged=false){
   if(s.screen==='match')return apply(lan,'player',dragged)
-  if(s.screen==='drill')return attempt(lan,dragged)
+  if(s.screen==='drill')return s.study.lesson?courses.attempt(lan,dragged):attempt(lan,dragged)
   if(s.screen==='mentor')return guide.move(lan,dragged)
   if(s.screen==='review'){
     const m=s.board.move(lan)
@@ -395,7 +401,6 @@ async function chooseReply(id){
   if(s.tale===tale&&s.tab==='talk')openNote(g.chat.length-1)
   else refreshReviewPanel()
 }
-const taskList=()=>s.lessonTab==='personal'?practiceQueue(s.db):puzzles
 function startTask(task,fromReview=false,queue=[task]){
   if(!task)return
   if(fromReview&&s.screen==='review')s.reviewFlip=s.flip
@@ -477,6 +482,9 @@ function takeback(){
 async function action(key,value){
   const {db,g}=s,prefs=db.settings
   if(key.startsWith('cue-'))return narration.action(key,value)
+  if(key==='course'||key==='outline'||key.startsWith('course-')||
+     (s.screen==='drill'&&s.study.lesson&&['option','hint','reveal','retry-drill','next-drill'].includes(key)))
+    return courses.action(key,value)
   if(key==='guide-progress')return show('guided-progress')
   if(key.startsWith('guide-'))return guide.action(key.slice(6),value)
   switch(key){
@@ -504,6 +512,7 @@ async function action(key,value){
     }
     case 'lobby':case 'games':case 'lessons':case 'journey':
       if(key==='journey')s.month=new Date()
+      if(key==='lessons'){s.openCourse=undefined;s.outline=false;s.lessonTab='library'}
       return selectScreen(key)
     case 'ratings':case 'levels':case 'settings':case 'credits':case 'coach-help':case 'guided-help':case 'controls':
       return show(key)
@@ -575,7 +584,11 @@ async function action(key,value){
       return render()
     case 'month':s.month=value==='0'?new Date():new Date(s.month.getFullYear(),s.month.getMonth()+Number(value),1);return render()
     case 'filter':s.filter=value;return render()
-    case 'lesson-tab':s.lessonTab=value;return render()
+    case 'lesson-tab':
+      s.lessonTab=value
+      s.openCourse=undefined
+      s.outline=false
+      return render({reset:true})
     case 'resume':return resume()
     case 'play':return begin(prefs.world,prefs.mode,prefs.side)
     case 'rematch':return begin(g.world,g.mode,g.color)
@@ -643,7 +656,8 @@ async function action(key,value){
       return
     }
     case 'drill':{
-      const list=taskList()
+      if(s.lessonTab==='library')return courses.start(value)
+      const list=practiceQueue(db)
       return startTask(list.find(q=>q.id===value),false,list)
     }
     case 'challenge':{
@@ -702,6 +716,11 @@ document.addEventListener('keydown',e=>{
     return
   }
   if(modal.open||e.defaultPrevented||e.target.tagName==='INPUT'||!s.db)return
+  if(s.screen==='drill'&&s.study.replay){
+    if(e.key==='Escape')return courses.action('course-return')
+    const dir={ArrowLeft:'prev',ArrowRight:'next',Home:'first',End:'last'}[e.key]
+    if(dir){e.preventDefault();return courses.action('course-seek',dir)}
+  }
   if(e.key==='Escape'){
     if(s.screen==='mentor'&&s.mentor.expanded&&app.querySelector('[data-action="guide-details"]'))guide.action('details')
     else if(s.preview){s.preview=null;render()}

@@ -39,6 +39,31 @@ Each fighter has a resting stance, move and capture reactions, and two performan
 
 ![Rated game against Lyra with separate light and dark capture trays](preview/Game-captures.webp)
 
+## Pick up a course
+
+Open **Lessons → Courses**. The next exercise appears on its own. Select a chapter to switch topics, click it again to collapse it, or choose **All lessons** on the card to see that chapter’s outline. Browsing keeps your place. You can start anywhere.
+
+![The next lesson after the original ten exercises, with only Opening moves expanded](preview/Game-courses.webp)
+
+There are 46 lessons with 101 decisions to play. The ten original exercises keep their stars. If you completed them all, your next lesson is **The Italian Game**.
+
+| Course | Lessons | What you practise |
+| --- | ---: | --- |
+| Chess essentials | 10 | One-move puzzles, castling, en passant and promotion |
+| Opening moves | 6 | Italian Game, Queen’s Gambit, London System, Sicilian and Caro-Kann |
+| Tactics | 6 | Knight and pawn forks, pins, skewers and discovered checks |
+| Defence | 6 | Preventing Scholar’s Mate, creating an escape square, blocking checks and breaking pins |
+| Strategy | 6 | Open files, knight outposts, pawn chains, a fianchetto and passed pawns |
+| Checkmate patterns | 6 | Rook ladders, a decoy, Anastasia’s mate, smothered mate and Légal’s trap |
+| Endgames | 6 | Queen and king, opposition, pawn races and avoiding stalemate |
+
+Each new course ends with a challenge. Play one move at a time, read the feedback under the board and choose **See the reply** when ready. For example, in **The royal fork** you check the king, watch the king move, then take the queen yourself. These are prepared examples. A different move may be good chess and still follow another plan.
+
+- **View setup** or **Replay moves** lets you step through earlier moves where available. It stops at your decision.
+- **Hint** starts off on every move. Turn it on for a clue and two or three legal choices. **Show move** demonstrates the move, then you play it yourself.
+- A star marks a lesson finished without either kind of help. You can retry after a mistake and still earn it. Completing a lesson counts towards your streak and leaves your rating unchanged.
+- **From my games** keeps practice positions from your reviews separate. Your saved match and course progress are independent.
+
 ## Learn with Merlin
 
 In the Moonlit Library, click one of the replies under **Merlin** or press its number. The choices follow the game, your current position and your previous answer. There is no typing in review. Ask what you did well, where you could improve or why the game ended. Choose a move for a plain-English explanation with an arrow on the board.
@@ -71,7 +96,6 @@ In Details, the white queen just took a pawn on e5. Black’s knight on c6 can t
 
 ![Merlin explains a rook promotion above four dialogue choices, with an arrow on the board](preview/Game-arrow.webp)
 
-- **Lessons** includes ten starter positions and practice from your own reviews. Hint starts off. Switch it on for a nudge and two or three options. Show solution is always available.
 - **Journey** tracks personal Elo, seven armour sets, fifteen badges, a daily calendar and streak freezes. Open an earned knight to view, zoom or equip the character sheet. Locked forms appear in silhouette.
 - **Games** holds finished games and review conversations. You can also leave a game mid-turn and resume it later.
 

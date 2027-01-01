@@ -85,6 +85,7 @@ try{
   await click('coach')
   await click('resign')
   await click('lessons')
+  await click('outline')
   await click('drill','pass')
   await click('hint')
   await wait('.hint-options button')

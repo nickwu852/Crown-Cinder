@@ -6,7 +6,7 @@ import { analyzeMove } from './coach.mjs'
 const firstMoves = san => {
   const board=new Chess()
   for(const move of san.split(' '))board.move(move)
-  return board.fen()
+  return {fen:board.fen(),history:board.history({verbose:true})}
 }
 const library = [
   ['last-row','The last rank','Checkmate in one','6k1/5ppp/8/8/8/8/8/4R1K1 w - - 0 1',
@@ -52,9 +52,10 @@ const explanations={
   'take-back':'Your rook captures the rook on a8 and checks along the eighth rank. The three pawns block the black king’s escape.',
   surprise:'A knight on g8 attacks the king on e7 and the queen on h6. Black must move the king, so you can take the queen next. A queen on g8 would not give this check.'
 }
-export const puzzles = library.map(([id,name,topic,fen,question,best,distractors,nudge])=>({
-  id,name,topic,fen,question,best,distractors:distractors.split(' '),nudge,side:new Chess(fen).turn(),solution:explanations[id]
-}))
+export const puzzles = library.map(([id,name,topic,start,question,best,distractors,nudge])=>{
+  const {fen,history=[]}=typeof start==='string'?{fen:start}:start
+  return {id,name,topic,fen,history,question,best,distractors:distractors.split(' '),nudge,side:new Chess(fen).turn(),solution:explanations[id]}
+})
 
 export function classify(m,r) {
   if(r.missedMate)return 'Missed mate'

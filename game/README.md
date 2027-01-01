@@ -31,6 +31,7 @@ The Linux test-only launch arguments are confined to the test harness. The distr
 | `build/package.mjs` | Portable desktop bundle, launcher resources and ZIP |
 | `desktop/` | Window, IPC, profile recovery and one local engine process |
 | `domain/` | Rules, rating, history, coaching, grades and exercises |
+| `domain/courses/` | Preset positions, authored lines, feedback and course bookmarks |
 | `ui/` | Board controls, library dialogue, character sheets, award notifications and settings |
 | `ui/cast/` | Sprite masks, joint positions, animation timing, held items and result effects |
 | `score/` | Five local Ogg Vorbis loops and three short result cues |
@@ -41,6 +42,19 @@ The Linux test-only launch arguments are confined to the test harness. The distr
 The game sends legal positions to the separate engine over UCI pipes. A game move takes priority over queued review requests. A search is time-, depth- and node-limited. Only one engine thread is used, with 64 MiB of hash memory. There is no pondering. During review, results are cached by search request. Closing the app terminates its own engine process.
 
 The four opponents share Stockfish 19. Gentle and Balanced use lower Skill Level settings, shorter searches and occasional random legal moves. Expert uses UCI limit strength. Hell uses full skill with a three-second cap. Exact values are in [kingdoms.mjs](domain/kingdoms.mjs).
+
+## Preset courses
+
+[The course index](domain/courses/index.mjs) groups lessons by topic. [The shelf](ui/curriculum.mjs) renders one selected course and one exercise by default. The outline is optional. The active match, the personal retry queue and guided games stay separate from [course play](ui/course-play.mjs).
+
+To add a lesson, give it a stable, unique ID and add it to a topic file under `domain/courses/`. Use [the Italian Game](domain/courses/openings.mjs) as an example.
+
+1. Supply a short principle, a starting FEN or space-separated opening moves, and a line in standard algebraic notation. Start with the learner’s move and alternate with a prepared reply. End on the learner’s move.
+2. Use `step` for the first decision, then `follow` for each later one. Start `follow` with one sentence explaining the opponent’s last move. Give the question, a reminder for an off-topic attempt, a hint, the explanation, one or two legal alternative moves, the diagram and any feedback for particular choices. A mate-in-one step may use `null` for the reminder because it has its own escape check.
+3. Use square pairs for arrows. For example, `d6e8/threat d6b7/threat` shows a knight fork. Use `control` for a defended square, `line` for a continuation of a ray and `plan` for a move. Diagrams appear after an attempt. The move history ends at the current decision.
+4. Run `node --test tests/courses.test.mjs`, rebuild the desktop package and run `node tests/courses.mjs`. Check that a legal move from another opening is described fairly. The tests check legal moves, board links, immediate mates, the lesson path, persistence, help and profile isolation.
+
+Chess.js compiles each exercise on first use. Preset exercises teach a specific line. An equivalent immediate mate also succeeds in a mating step. A course run needs no engine search. The original ten IDs in `db.drills` retain stars and past calendar credits. `db.courses` is optional on older profiles. It stores the next lesson, the last lesson for each course, and a checkpoint per unfinished exercise with the step, use of help and whether a reply is pending. A relaunch reconstructs the board from the authored line. Only the last correct decision calls the existing completion logic. Browsing the index never changes a checkpoint.
 
 ## Guided games
 

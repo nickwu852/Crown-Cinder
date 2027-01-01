@@ -31,6 +31,19 @@ export function captionBar(text='',active=false,next=''){
 const valid=/^[a-h][1-8]$/
 const tones=['threat','plan','control','gold','line']
 const wrap=(sq,root)=>root.querySelector('[data-square="'+sq+'"]')
+// Shared with preset lessons after a move. Live decisions have no overlays.
+export function showCourseMarks(board,marks,flip,motion){
+  const {paths}=drawMarks(board,{marks,squares:[]},flip)
+  if(!motion){trace(paths,1);return}
+  const start=performance.now()
+  function frame(now){
+    if(!board.isConnected)return
+    const t=clamp((now-start-170)/550)
+    trace(paths,t)
+    if(t<1)requestAnimationFrame(frame)
+  }
+  frame(start)
+}
 function connector(mark,flip){
   const {from,to,tone}=mark
   if(!valid.test(from)||!valid.test(to)||from===to||!tones.includes(tone))return ''

@@ -1,5 +1,5 @@
 CROWN & CINDER
-Offline chess for one player   /   Version 1.2.1
+Offline chess for one player   /   Version 1.3.0
 
 On Windows 10 or 11 x64, extract the entire ZIP to a folder, then open
 Crown & Cinder.exe. Keep the resources and other files next to it.
@@ -17,7 +17,27 @@ Play
   Click a piece and its destination or drag. To castle, move the king
   two squares. The game automatically saves after every move.
 
-Learn
+Courses
+  Choose Lessons > Courses for 46 exercises in seven chapters.
+  The game opens your current lesson card. Click a chapter to switch
+  topics or close it. Use All lessons to see one chapter’s outline.
+  You can start anywhere. The original ten exercises keep their stars.
+
+  Play the move on the board. Read the caption below it, then choose
+  See the reply when you are ready. Your place is saved after each
+  step. These examples teach one plan. Other moves may also be good.
+
+  Where available, View setup and Replay moves let you step through
+  earlier moves using the buttons or arrow keys. Escape returns to
+  your decision. Replaying the setup keeps your star available.
+
+  Hint starts off each turn. Switch it on for a clue and two or three
+  moves. Show move demonstrates the answer before you try it. Finish
+  without either aid for a star. A wrong try does not cost the star.
+  Lessons count for your daily streak and do not change your Elo.
+  Each chapter after Chess essentials ends with a course challenge.
+
+Learn with Merlin
   Open Review with Merlin after a match, or reopen it from Games.
   Choose a reply with the mouse or press its number (1 to 4). The
   replies change as you explore the board. Use Read on or Page Down
@@ -25,7 +45,8 @@ Learn
   Select a turn under Moves. Show arrow illustrates the move.
   Choose Play move to watch it, then Show arrow to see it again.
   Move the pieces to try another line. Your original game stays safe.
-  The Journal stores earlier answers. Lessons let you retry positions.
+  The Journal stores earlier answers. Lessons > From my games lets
+  you retry positions from your own reviews.
   Hint is off by default. Turn it on for two or three options, or
   choose Show solution.
   Local coaching uses chess rules and Stockfish searches. Its short

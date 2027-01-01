@@ -2,7 +2,6 @@ import {btn,tool,icon,esc,label,mark,portrait,figure,actor,progress,titleArt,pre
 import {realms,ranks,rankFor,heroIndex,badges,dayKey,won,playerScore} from '../domain/kingdoms.mjs'
 import {lessonSaves,progressInLine} from '../domain/guided.mjs'
 import {side} from '../domain/chess.mjs'
-import {puzzles,recurring,practiceQueue} from '../domain/study.mjs'
 
 export const castPair=(hero,world)=>`<div class="cast">${actor(hero)}${actor(world+7,true)}</div>`
 function playerTools(db) {
@@ -20,7 +19,8 @@ export function header(s) {
   const info=screen==='match'?[cap(s.g.mode)+' game',realms[s.g.world].name,'Leave & save']:
     screen==='mentor'?['Guided game','Moonlit Library',s.mentor.origin.screen==='games'?'All games':s.mentor.origin.screen==='drill'?'Back to challenge':'Back to review']:
     screen==='review'?['Game review','Moonlit Library',s.back==='games'?'All games':'Play hall']:
-    screen==='drill'?['Challenge','Merlin’s lessons',s.returnToReview?'Back to review':'All lessons']:null
+    screen==='drill'&&s.study.lesson?['Lesson',s.study.course.name,'All courses']:
+    screen==='drill'?['Challenge','From my games',s.returnToReview?'Back to review':'All lessons']:null
   return `<header class="topbar ${special?'inside':''}">
     ${special?btn('back',icon('ArrowLeft')+info[2],'back'):
       btn('lobby','<img src="icon.png" alt=""><span>Crown <em>&amp;</em> Cinder</span>','brand')}
@@ -207,31 +207,5 @@ export function history({db,filter}){
         <span class="row">Review ${icon('ChevronRight')}</span>`,'panel game-row',g.id)
     }).join('')}</div>`:`<div class="empty panel">${icon('History',42)}<h2>No ${filter==='all'?'':filter} games yet</h2>
       <p>Finished games will appear here, ready for review.</p>${btn('lobby','Choose an opponent','gold')}</div>`}
-  </div></main>`
-}
-export function lessons({db,lessonTab}){
-  const saved=practiceQueue(db),pattern=recurring(db)
-  const based=lessonTab==='personal', list=based?saved:puzzles
-  const done=list.filter(q=>db.drills[q.id]?.solved).length
-  const lead=list.find(q=>!db.drills[q.id]?.solved)||list[0]
-  return `<main class="scroll-page"><div class="folio">
-    <div class="page-title"><div><h1>Merlin’s lessons</h1><p>Play your answer on the board. Each challenge starts with hints off.</p></div>
-      <div class="segment">${btn('lesson-tab','Essentials','','library',pressed(!based))}${btn('lesson-tab','From my games · '+saved.length,'','personal',pressed(based))}</div>
-    </div>
-    <section class="panel mentor row">${figure(11)}
-      <div><h2>${based?'Your training plan':'Ten chess essentials'}</h2><p>${based?pattern?
-        pattern.topic+' came up in '+pattern.count+' of your last '+pattern.total+' analysed games. Try the position again.':
-        'Review a finished game to collect positions where a different move could help.':
-        'Start with a checkmate. Work your way up to a knight fork, en passant and a surprise promotion.'}</p>
-        ${list.length?`${progress(done/list.length)}<small>${done} of ${list.length} solved</small>`:''}
-      </div>${lead?btn('drill',icon('Play',17)+(done===list.length?'Play again':done?'Continue':'Start learning'),'gold',lead.id):
-        btn('games','Saved games','plain')}</section>
-    <div class="lesson-grid">${list.map((task,i)=>{
-      const personal=task.game, r=db.drills[task.id]
-      return btn('drill',`<span class="task-number">${r?.solved?icon('Check',20):String(i+1).padStart(2,'0')}</span>
-        <div><b>${personal?realms[task.game.world].rival+' · '+task.name:task.name}</b><small>${task.topic}${personal?' · '+formatDay(task.game.finished):''}</small></div>
-        ${r?.unassisted?icon('Star',17):icon('ChevronRight',17)}`,'panel lesson-card '+(r?.solved?'solved':''),task.id)
-    }).join('')}</div>
-    ${list.length?'<p class="footline">'+icon('Star',15)+' A star marks a challenge solved without a hint.</p>':''}
   </div></main>`
 }
