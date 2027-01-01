@@ -1,14 +1,18 @@
 # Crown & Cinder
 
+## [⬇ Download the full game for Windows](https://github.com/nickwu852/Crown-Cinder/releases/latest/download/Crown-and-Cinder-Windows-x64.zip)
+
+Windows 10 or 11 (x64) · ZIP, 275 MiB · [Release notes](https://github.com/nickwu852/Crown-Cinder/releases/latest) · [SHA-256 checksum](https://github.com/nickwu852/Crown-Cinder/releases/latest/download/Crown-and-Cinder-Windows-x64.zip.sha256)
+
+Right-click the ZIP and choose **Extract All**. Open the extracted folder and double-click **Crown & Cinder.exe**. Keep the other files alongside it. This portable build is unsigned.
+
 Play chess against four fantasy rivals, grow from a wandering apprentice into a champion, and study your games with Merlin. The Windows app works offline and saves your journey on your PC.
 
 ![Crown & Cinder in Merlin’s Moonlit Library](preview/Game-opening.webp)
 
-## Play on Windows
+## Build from source
 
-On a Windows 10 or 11 x64 PC, extract the entire **Crown-and-Cinder-Windows-x64.zip** package and open **Crown & Cinder.exe** inside the extracted folder. Keep the other files next to it. The portable build is unsigned. Only use packages from a source you trust.
-
-The source repository contains the game code, assets, tests and build instructions. To create the Windows package with Node.js 22 or newer, run these commands from the project root.
+To create the Windows package with Node.js 22 or newer, run these commands from the project root.
 
 ```sh
 cd game
