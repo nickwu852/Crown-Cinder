@@ -1,5 +1,8 @@
 // Hand-sized props share the shapes and colours on the character sheets.
 // The origin is always the grip. The board is to the positive x side.
+import {rook} from './materials.mjs'
+import {paintItem} from './artifacts.mjs'
+import {focus} from './kinematics.mjs'
 const ink='#24122b',wine='#672639',gold='#f9af3d',cream='#fff1b9',red='#bf283e'
 const slate='#504678',silver='#b7c5f9'
 const tau=Math.PI*2
@@ -17,13 +20,13 @@ function oval(c,x,y,rx,ry,color,stroke,width=2){
 function line(c,d,color,width=2){shape(c,d,null,color,width)}
 function facet(c,d,color){shape(c,d,color,null)}
 export function shine(c,x,y,r,color,amount){
-  if(amount<=0)return
+  if(amount<=0||c.unlit)return
   const fill=c.createRadialGradient(x,y,0,x,y,r)
   fill.addColorStop(0,color)
   fill.addColorStop(1,color+'00')
   c.save()
   c.globalCompositeOperation='lighter'
-  c.globalAlpha=Math.min(1,amount)
+  c.globalAlpha*=Math.min(1,amount)
   c.fillStyle=fill;c.fillRect(x-r,y-r,r*2,r*2)
   c.restore()
 }
@@ -66,7 +69,7 @@ function sword(c,id,p){
   const edge=training?'#ffe9a3':crystal?'#c8fff1':'#fffaff'
   const flat=training?'#cf7834':crystal?'#1bcecb':silver
   const shadow=training?'#904224':crystal?'#137979':'#6862a1'
-  if(p.trail>0){
+  if(!c.unlit&&p.trail>0){
     c.save()
     c.globalAlpha=Math.min(.55,p.trail*.45)
     const g=c.createLinearGradient(-82,-tip,1,-tip)
@@ -74,6 +77,12 @@ function sword(c,id,p){
     c.beginPath();c.arc(0,0,tip,-2.5,-1.57);c.arc(0,0,tip*.5,-1.57,-2.5,true);c.closePath()
     c.fillStyle=g;c.fill()
     c.restore()
+  }
+  if(crystal&&paintItem(c,4)){
+    const [tx,ty]=focus(id,p)
+    shine(c,tx,ty+4,18,edge,.12+p.magic*.21)
+    if(!c.unlit)star(c,tx,ty,2+5*p.glint+4*p.magic,edge)
+    return
   }
   handle(c,training?'#ac592b':'#342e6e',training?'#ffca69':'#969ce4')
   c.save();c.translate(0,-16);c.scale(1,length/112)
@@ -108,58 +117,64 @@ function sword(c,id,p){
     }
     if(crystal)stone(c,0,25,6,'#36ded4')
   }
-  if(!training||p.magic>.36){
+  if(!c.unlit&&(!training||p.magic>.36)){
     shine(c,0,-tip+3,17+9*p.magic,edge,.17+p.magic*.39)
     star(c,0,-tip+1,2+7*p.glint+6*p.magic,edge)
   }
 }
+export function roundShield(c){
+  if(paintItem(c,1))return
+  oval(c,0,0,38,38,slate,ink,4)
+  oval(c,0,0,34,34,'#935036',silver,4)
+  for(let i=-2;i<=2;i++){
+    const x=i*12-3,y=Math.sqrt(30*30-x*x)
+    c.strokeStyle='#632c25';c.lineWidth=2;c.beginPath();c.moveTo(x,-y);c.lineTo(x,y);c.stroke()
+  }
+  oval(c,0,0,11,11,silver,ink,3);oval(c,2,3,8,8,'#7a6da1',null)
+  oval(c,-3,-4,4,4,'#fcefff',null)
+  for(let i=0;i<6;i++){c.rotate(tau/6);oval(c,0,-27,3,3,gold,wine,1.6)}
+}
 function shield(c,id,p){
   c.translate(-4,-6)
   if(id===1){
-    oval(c,0,0,38,38,slate,ink,4)
-    oval(c,0,0,35,35,'#935036',silver,4)
-    for(let i=-2;i<=2;i++){
-      const x=i*13-3,y=Math.sqrt(31*31-x*x)
-      c.strokeStyle='#632c25';c.lineWidth=2;c.beginPath();c.moveTo(x,-y);c.lineTo(x,y);c.stroke()
-    }
-    oval(c,0,0,12.5,12.5,silver,ink,3);oval(c,2,3,9,9,'#7a6da1',null)
-    oval(c,-3,-4,4,4,'#fcefff',null)
-    for(let i=0;i<8;i++){
-      c.rotate(tau/8);oval(c,0,-27,2.3,2.3,cream,wine,1.6)
-    }
-  }else{
-    const royal=id===3
-    const light=royal?cream:'#f3f8ff',metal=royal?gold:silver
-    const body=royal?'#98192e':'#183779'
-    const panel=royal?'#5b0d25':'#191a54'
-    shape(c,'M0 -50L40 -33 35 9 25 32 0 56 -25 32 -35 9 -40 -33Z',metal,ink,4)
-    line(c,'M-35 4L-38 -32 0 -48 37 -32M33 12L24 31 0 53',light,2.5)
-    shape(c,'M0 -42L33 -29 28 9 19 28 0 46 -19 28 -28 9 -33 -29Z',body,panel,1.7)
-    facet(c,'M0 -41L32 -28 27 9 18 28 0 45Z',panel+'92')
-    if(royal){
-      knight(c,1,-2,.93)
-      line(c,'M-24 -16Q-25 7 -5 26M23 -16Q25 7 5 26',gold,2)
-      for(let i=0;i<4;i++)for(const s of [-1,1]){
-        c.save();c.translate(s*(23-i*i*1.1),-10+10*i);c.rotate(s*(.6+i*.12))
-        oval(c,0,0,2.4,5.5,gold,null);c.restore()
-      }
-      stone(c,0,-41,6,red);stone(c,0,32,4.5,gold)
-    }else{
-      shape(c,'M-19 -19V-7L-14 -4V11L-19 16V20H-5V11Q0 2 5 11V20H19V16L14 11V-4L19 -7V-19H11V-13H4V-19H-4V-13H-11V-19Z',gold,ink,2.5)
-      line(c,'M-17 -9H17 M-11 -3V9',cream,2)
-      for(const d of [-1,1])oval(c,d*23,-25,2.8,2.8,light,slate)
-    }
+    roundShield(c)
+    shine(c,-20,-26,14,'#fff5c2',p.magic*.14)
+    if(!c.unlit)star(c,-24,-27,4*p.glint+3*p.magic,cream)
+    return
   }
-  shine(c,0,-22,47,id===1?'#ffbd61':id===8?'#82caff':'#ffd362',p.magic*.38)
+  if(id===8){
+    rook(c)
+    shine(c,-25,-31,15,'#dddfff',p.magic*.23)
+    if(!c.unlit)star(c,-25,-31,p.glint*5,cream)
+    return
+  }
+  shape(c,'M0 -50L40 -33 35 9 25 32 0 56 -25 32 -35 9 -40 -33Z',gold,ink,4)
+  line(c,'M-35 4L-38 -32 0 -48 37 -32M33 12L24 31 0 53',cream,2.5)
+  shape(c,'M0 -42L33 -29 28 9 19 28 0 46 -19 28 -28 9 -33 -29Z','#98192e','#5b0d25',1.7)
+  facet(c,'M0 -41L32 -28 27 9 18 28 0 45Z','#5b0d2592')
+  knight(c,1,-2,.93)
+  line(c,'M-24 -16Q-25 7 -5 26M23 -16Q25 7 5 26',gold,2)
+  for(let i=0;i<4;i++)for(const s of [-1,1]){
+    c.save();c.translate(s*(23-i*i*1.1),-10+10*i);c.rotate(s*(.6+i*.12))
+    oval(c,0,0,2.4,5.5,gold,null);c.restore()
+  }
+  stone(c,0,-41,6,red);stone(c,0,32,4.5,gold)
+  if(c.unlit)return
+  shine(c,0,-22,42,'#ffd362',p.magic*.21)
   star(c,-22,-35,8*p.glint+6*p.magic,cream)
 }
 function scepter(c,p){
   shape(c,'M-4 -72H4L4 47 0 54 -4 47Z','#ab6a39',ink,2.6)
   line(c,'M-1 -68V41',cream,2)
   stone(c,0,49,6,'#dd77ff')
-  c.translate(4*Math.sin(p.time*1.9),-102-p.rise*.45)
+  // Amethyst and turquoise echo the star set in her tiara.
+  shape(c,'M-12 -81L-6 -74H6L12 -81 6 -64 0 -58 -6 -64Z','#69258c','#321643',3)
+  line(c,'M-10 -79L0 -63 10 -79 M-6 -65H6',gold,2.2)
+  stone(c,0,-72,4,'#3fecff')
+  c.translate(...focus(9,p))
   shine(c,0,0,50,'#bf65ff',.43+p.magic*.42)
-  stone(c,0,0,14,'#c472ff')
+  stone(c,0,0,17,'#a441ec')
+  stone(c,0,1,7,'#35e9ff')
   for(const sign of [-1,1]){
     c.save();c.rotate(sign*(.45+.44*Math.sin(p.time*1.2+p.salute*2)))
     oval(c,0,0,36,14,null,wine,5)
@@ -168,12 +183,12 @@ function scepter(c,p){
     stone(c,36*Math.cos(a),14*Math.sin(a),3.3,'#e698ff')
     c.restore()
   }
-  star(c,0,-28,6+p.magic*5,'#fff1fc')
+  if(!c.unlit)star(c,0,-28,6+p.magic*5,'#fff1fc')
 }
 function relic(c,id,p){
   const sun=id===5
   const theta=p.time*(sun?1.4:2.1)
-  c.translate(4+Math.sin(theta)*3+12*p.salute,-49-p.rise)
+  c.translate(...focus(id,p))
   shine(c,0,0,50,sun?'#ffb541':'#c350ff',.34+p.magic*.53)
   if(sun){
     for(const sign of [-1,1]){

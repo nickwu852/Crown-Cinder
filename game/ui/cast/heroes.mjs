@@ -1,67 +1,113 @@
-import {mix,clamp,gate} from './performance.mjs'
-import {tau,gold,ivory,at,tint,shape,glow,gem,oval,rays,seal,line,gradient,sparks,sparkle,streamer,noise} from './effects.mjs'
-import {knight} from './weapons.mjs'
+import {shard,pennant} from './materials.mjs'
+import {trajectory,skips,shieldFlight} from './flight.mjs'
+import {mix,clamp,gate,ease,pulse} from './performance.mjs'
+import {tau,gold,ivory,at,tint,shape,glow,gem,oval,rays,seal,line,shock,gradient,sparks,sparkle,streamer,noise} from './effects.mjs'
+import {knight,roundShield} from './weapons.mjs'
 
-function kindle(c,{t,plan,target}){
+function kindle(c,{t,plan,contact,release}){
   const {impact,alt}=plan
-  for(let j=0;j<(alt?5:3);j++){
-    const start=1.04+j*.11,u=(t-start)/(impact-1.04)
-    const path=v=>[mix(400,target.x,v),mix(324,target.y-127,v)-(148-j*64)*Math.sin(Math.PI*v)]
-    streamer(c,path,u,'#ed4922','#ffe67d',.39,11)
-    if(u<0||u>1)continue
-    const [x,y]=path(u)
-    const r=15+34*Math.sin(Math.PI*u)
-    glow(c,x,y,r*2.5,'#ff7314',.86)
-    at(c,x,y,t*.16,r/54,()=>{
-      shape(c,'M-66 -19L-33 -11 -60 -39 Q-12 -30 -4 -43L-13 -58 Q68 -20 48 19 Q30 62 -24 37L-69 19 -33 15 -81 -2Z','#ec4d24',gold,3)
+  const times=alt?[1.14,1.21,1.28,1.71,1.79]:[1.16,1.24,1.32]
+  for(const [j,start] of times.entries()){
+    const u=(t-start)/(impact-start)
+    if(u<0||u>1.4)continue
+    const path=trajectory(release(start),contact.x,contact.y,[348,112,-126,-205,302][j],136)
+    const v=u*(.55+.45*u)
+    streamer(c,path,v,'#ed4922','#ffe67d',.39,10)
+    if(u>=1)continue
+    const [x,y]=path(v),[X,Y]=path(v+.001)
+    const r=11+34*Math.sin(Math.PI*u)
+    glow(c,x,y,r*2.1,'#ff7314',.63)
+    at(c,x,y,Math.atan2(Y-y,X-x),r/54,()=>{
+      const d=14*Math.sin(j*3+t*21)
+      const flame=new Path2D()
+      flame.moveTo(-88-d,-21);flame.lineTo(-34,-14)
+      flame.lineTo(-62+d,-43);flame.quadraticCurveTo(-5,-26,-10,-58)
+      flame.bezierCurveTo(103,4,42,79,-22,39)
+      flame.lineTo(-83+d,27);flame.lineTo(-43,16);flame.lineTo(-106-d,2)
+      flame.lineTo(-40,-4);flame.closePath()
+      shape(c,flame,'#c83724','#ffbb32',3)
       shape(c,'M-34 -15Q-3 -7 3 -32Q49 -9 33 19Q15 37 -24 21L-5 11Z','#ffca35',ivory,2)
       sparkle(c,13,4,20,ivory)
     })
     sparks(c,x,y,t-start,'#ffdd6a',11,114,j*31)
   }
 }
-function buckler(c,{t,plan,target}){
-  const {alt,impact}=plan
-  const path=u=>[mix(361,target.x,u),mix(379,target.y-77,u)-163*Math.abs(Math.sin(Math.PI*(alt?3:2)*u))]
-  const u=(t-1.05)/(impact-1.05)
-  streamer(c,path,u,'#fe7d24','#ffe278',.38,13)
-  for(let i=0;i<4;i++){
-    const v=u-i*.079
-    if(v<0||v>1)continue
-    const [x,y]=path(v)
-    const r=65-i*11
-    tint(c,1-i*.19,()=>{
-      glow(c,x,y,r*2,'#ffac3d',.83)
-      at(c,x,y,12*t-i,1,()=>{
-        oval(c,0,0,r,r,'#602338',ivory,5)
-        oval(c,0,0,r*.84,r*.84,'#b44f2b',gold,4)
-        for(let j=0;j<8;j++){
-          c.rotate(tau/8)
-          oval(c,0,r*.66,r*.09,r*.09,gold,ivory,1.5)
-        }
-        sparkle(c,0,0,r*.67)
-      })
-    })
+
+function buckler(c,{t,plan,contact,release}){
+  const {alt,impact}=plan,start=1.23,end=impact+.68
+  if(t<start||t>=end)return
+  const pin=release(start),catcher=release(end)
+  const finish=shieldFlight(pin,contact,alt,impact)
+  function track(time){
+    if(time<=impact)return shieldFlight(pin,contact,alt,time)
+    // The shield rebounds off the guard. End at the exact receiving
+    // hand, including its new angle and the held shield's radius.
+    const u=clamp((time-impact)/.68)
+    const turn=catcher.angle+Math.round((finish.angle-catcher.angle)/tau)*tau-tau
+    const v=1-(1-u)**1.32
+    return {x:mix(finish.x,catcher.tip.x,v),y:mix(finish.y,catcher.tip.y,v)-202*4*u*(1-u),
+      radius:mix(67,37,ease(u,.38,1)),angle:mix(finish.angle,turn,v)}
   }
+  if(!c.unlit){
+    for(const when of skips(alt).slice(1,-1)){
+      const {x}=track(when)
+      sparks(c,x,contact.floor,t-when,'#ffcb62',27,161,17)
+      shock(c,x,contact.floor,t-when,'#f6b062',147)
+    }
+    // Narrow afterimages leave the wood grain and steel readable.
+    for(let j=2;j>0;j--){
+      const earlier=t-j*.059
+      if(earlier<start)continue
+      const p=track(earlier)
+      tint(c,(.52-j*.14)*(1-ease(t,end-.22,end)),()=>{
+        oval(c,p.x,p.y,p.radius*.89,p.radius*.89,'#74333075','#ffd16b',4)
+        oval(c,p.x,p.y,p.radius*.72,p.radius*.72,null,'#ffe1af',3,p.angle,0,3.7)
+      })
+    }
+  }
+  const {x,y,angle,radius}=track(t)
+  glow(c,x,y,radius*1.89,'#ff9735',.49)
+  at(c,x,y,angle,radius/38,()=>roundShield(c))
+  sparkle(c,x-radius*.67,y-radius*.68,11+4*Math.cos(13*t),ivory)
 }
-function cross(c,{t,plan,target}){
-  for(const i of [-1,1]){
-    const start=i===1?.94:1.36
-    const u=clamp((t-start)/(plan.impact-start))
-    if(u<=0)continue
-    const x=mix(401,target.x,u)
-    const y=380+Math.sin(u*4.8)*70*i
-    tint(c,gate(t,start,start+.24,plan.impact,plan.impact+.31),()=>{
-      at(c,x,y,(plan.alt?1.5-u*.75:.78)*i+u*.45,Math.min(1,Math.sin(Math.PI*u)*.5+.58),()=>{
-        glow(c,0,0,173,'#3692ff',.88,259)
-        for(let j=3;j>=0;j--){
-          const color=['#f3fcff','#8cebff','#3781eb','#4e50cd'][j]
-          at(c,-13*j,0,0,1,()=>shape(c,'M-69 -265 Q186 -47 38 159 Q-10 223 -89 251 Q66 116 45 -27 Q31 -160 -69 -265Z',color+'da',ivory,1.5))
+
+// Sample the blade through each cut. At release its edge is the crescent.
+// Transport the same geometry independently as the wrist winds back.
+function cross(c,{t,plan,contact,release}){
+  const {alt,impact}=plan
+  for(let j=0;j<2;j++){
+    const begin=j?1.635:1.072,end=j?1.837:1.363
+    if(t<=begin||t>impact+.22)continue
+    const u=clamp((t-end)/(impact-end))
+    const pins=Array.from({length:19},(_,i)=>release(mix(begin,end,i/18)))
+    const origin=pins[9].tip,side=j?-1:1
+    const travel=.53*u+.47*u*u
+    const a=(alt?-.82:.69)*side*ease(u,0,.79)
+    const size=1+.21*Math.sin(Math.PI*u)+.08*u
+    const x=mix(origin.x,contact.x,travel)
+    const y=mix(origin.y,contact.y,travel)+Math.sin(Math.PI*u)*(alt?-49:36)*side-58*Math.sin(Math.PI*u)
+    const count=Math.min(18,Math.floor(18*clamp((t-begin)/(end-begin))))
+    if(!count)continue
+    tint(c,gate(t,begin,begin+.1,impact,impact+.22),()=>{
+      at(c,x,y,a,size,()=>{
+        const outer=pins.slice(0,count+1).map(({tip})=>[tip.x-origin.x,tip.y-origin.y])
+        glow(c,0,0,128,'#2984ff',.69,176)
+        for(const [depth,colour] of [[.7,'#233770'],[.57,'#3268cf'],[.39,'#57d1ff'],[.21,'#e2feff']]){
+          const path=new Path2D()
+          for(const [X,Y] of outer)path.lineTo(X,Y)
+          for(let i=count;i>=0;i--){
+            const {tip,hand}=pins[i]
+            const w=depth*Math.sin(Math.PI*i/18)
+            path.lineTo(mix(tip.x,hand.x,w)-origin.x,mix(tip.y,hand.y,w)-origin.y)
+          }
+          path.closePath();shape(c,path,colour)
         }
-        sparkle(c,69,14,31)
-        for(let j=0;j<18;j++){
-          const n=j*43
-          sparkle(c,-220*noise(n),420*noise(n+1)-215,3+14*noise(n+2),ivory,j+t)
+        line(c,outer,ivory,3)
+        sparkle(c,0,0,18,ivory)
+        for(let i=0;i<13;i++){
+          const n=j*43+i*31
+          const [X,Y]=outer[Math.floor(noise(n)*count)]
+          sparkle(c,X-167*u*noise(n+1),Y+26*noise(n+2),3+9*noise(n+3),ivory,i+t)
         }
       })
     })
@@ -75,29 +121,30 @@ function standard(c,{t,plan}){
     rays(c,818,353,457,t,gold,22)
     for(let i=-1;i<=1;i++){
       const w=60-(i?7:-23)
-      const x=820+i*(alt?241:190),y=524-(i===0?357:267)*rise
+      const rank=i===0?0:i===(alt?-1:1)?1:2
+      const thrust=gate(t,.67+rank*.19,1.23+rank*.22,2.53+rank*.11,3.34+rank*.11)
+      const speed=pulse(t,.69+rank*.19,1+rank*.22,1.44+rank*.22)
+      const x=820+i*(alt?241:190),y=plan.floor+50-(i===0?423:342)*thrust
+      if(!thrust)continue
       c.save()
-      c.beginPath();c.rect(x-162,0,324,546);c.clip()
+      c.beginPath();c.rect(x-162,0,324,plan.floor);c.clip()
       at(c,x,y,0,w/76,()=>{
         glow(c,0,106,264,'#ff6045',.76)
-        const a=15*Math.sin(5*t+i)
-        const b=14*Math.cos(4*t+i)
-        line(c,[[-104,0],[104,0]],gold,8)
-        line(c,[[0,-35],[0,Math.max(318,(545-y)*76/w)]],'#ffdf7a',6)
+        line(c,[[0,-35],[0,611]],'#661b37',11)
+        line(c,[[0,-35],[0,611]],'#ffdf7a',6)
+        pennant(c,t,i,alt,speed,knight)
+        line(c,[[-104,0],[104,0]],'#652345',12)
+        line(c,[[-104,0],[104,0]],gold,7)
+        line(c,[[-102,-2],[102,-2]],ivory,2)
         gem(c,0,-37,19,'#ff4c42')
-        const cloth=new Path2D()
-        cloth.moveTo(-76,0);cloth.lineTo(76,0);cloth.bezierCurveTo(76+a,110,76-a,175,76+b,251)
-        cloth.lineTo(b,318);cloth.lineTo(-76+b,251);cloth.bezierCurveTo(-76-a,175,-76+a,118,-76,0)
-        shape(c,cloth,gradient(c,-72,0,78,0,[[0,'#741235'],[.34,'#d92c4a'],[1,'#670e2a']]),gold,5)
-        shape(c,'M-63 17H63V231L0 285 -63 231Z',null,'#ffce71',2)
-        at(c,0,146,0,1,()=>{c.scale(alt?-1:1,1);knight(c,0,0,2.63)})
-        sparkle(c,0,48,23)
+        sparkle(c,0,-37,20)
+        for(let j=-3;j<=3;j++)line(c,[[j*18,-4],[j*18,9]],'#f69a2b',4)
         for(const d of [-1,1])gem(c,d*100,0,8,ivory)
       })
       c.restore()
-      sparks(c,x,537,t-.99,gold,44,182,i+7)
+      sparks(c,x,plan.floor,t-1.23-rank*.22,gold,44,182,i+7)
     }
-    oval(c,823,542,349,46,null,gold,4)
+    oval(c,823,plan.floor,349,46,null,gold,4)
     if(alt)for(const sign of [-1,1]){
       const X=820+sign*124
       at(c,X,309-37*Math.sin(3.1*t),.12*sign,1,()=>{
@@ -110,39 +157,58 @@ function standard(c,{t,plan}){
   })
 }
 
-function prism(c,{t,plan,target}){
-  const {alt,impact}=plan
+function prism(c,{t,plan,contact,release}){
+  const {alt,impact,floor}=plan
+  const cue=1.155,first=1.23
+  const pin=release(cue)
+  // This spark bridges the cutting edge and the seam in the ground.
+  const trigger=trajectory(pin,552,floor,56,57)
+  streamer(c,trigger,(t-cue)/(first-cue),'#42dacc',ivory,.9,8)
+  const heights=[184,243,323,359,297,249,193,158]
   for(let i=0;i<8;i++){
-    const start=.81+i*.13
-    const power=gate(t,start,start+.4,2.48+i*.05,3.16+i*.05)
-    if(!power)continue
-    const X=492+i*111,Y=547
-    const h=power*(192+(alt?i*24:172*Math.sin(i*Math.PI/7)))
-    const a=alt?i*.055-.23:.24
-    const dx=h*Math.sin(a),dy=h*Math.cos(a)
-    tint(c,power,()=>{
-      glow(c,X+dx*.5,Y-dy*.5,142,'#16e7cf',.81,318)
-      at(c,X,Y,a,1,()=>{
-        c.scale(1,h/338)
-        shape(c,'M-50 0L-43 -234 0 -346 43 -234 50 0Z','#157b95','#ecffef',4)
-        shape(c,'M-49 -1L-43 -233 0 -344 -9 -198 20 -1Z','#86ffed')
-        shape(c,'M0 -341L42 -234 -9 -198Z','#03cccd')
-        shape(c,'M-49 0L-20 -250 -9 -199 -18 0Z','#edfff7')
-        shape(c,'M-43 -208L44 -76 -38 -115Z','#25acbe')
-        line(c,[[-39,-209],[39,-105],[13,-35]],ivory,2)
-      })
-      sparkle(c,X+dx,Y-dy,33,ivory,t)
+    const start=first+i*.117
+    const rise=ease(t,start,start+.264)
+    if(!rise||t>=3.41+i*.049)continue
+    const lock=start+.274
+    const drop=ease(t,2.71+i*.049,3.37+i*.049)
+    const h=alt?175+i*27:heights[i]
+    const a=alt?-.24+.058*i:[.21,.15,.22,.135,.254,.145,.27,.213][i]
+    const w=alt?51:45+[0,4,6,-2,5,0,-4,3][i]
+    const shift=h*(1-rise+drop)+13*(1-rise)
+    const seat=6*pulse(t,lock-.055,lock,lock+.096)-1.8*pulse(t,lock,lock+.076,lock+.17)
+    const X=552+i*103,Y=floor
+    const H=h-shift+seat,dx=H*Math.sin(a),dy=H*Math.cos(a)
+    glow(c,X+dx*.45,Y-dy*.47,116,'#10e6bf',.52*rise*(1-drop),h*.74)
+    c.save()
+    c.beginPath();c.rect(X-150,Y-h-55,370,h+57);c.clip()
+    at(c,X,Y,a,1,()=>{
+      c.translate(0,shift-seat)
+      shard(c,i,h,w)
     })
-    sparks(c,X,Y,t-start-.05,'#a8fff4',21,219,6*i)
+    c.restore()
+    if(H>0)sparkle(c,X+dx,Y-dy,5+23*pulse(t,lock-.12,lock+.02,lock+.37),ivory,.28*t)
+    sparks(c,X,Y,t-start-.04,'#afffec',14,189,6*i)
+    if(i<7){
+      const u=(t-start)/.117
+      streamer(c,v=>[X+103*v,Y-11*Math.sin(Math.PI*v)],u,'#05b28b',ivory,.56,7)
+    }
   }
-  streamer(c,u=>[mix(372,target.x,u),355-174*Math.sin(Math.PI*u)],(t-1.26)/(impact-1.26),'#04cfd0',ivory,.66,14)
+  const rebound=1.636
+  streamer(c,trajectory(release(rebound),contact.x,contact.y,318,54),
+    (t-rebound)/(impact-rebound),'#04cfd0',ivory,.48,9)
 }
 
-function wing(c,sign,t,spread){
-  c.save();c.scale(sign,1);c.rotate(-.14-.15*Math.sin(5*t))
+function wing(c,sign,t,alt){
+  const root=gate(t,.64,1.31,2.52,3.26)
+  const down=pulse(t,1.35,1.66,2.04)
+  c.save();c.scale(sign,1)
+  c.rotate(.19-.48*root+(alt?.47:.28)*down)
   for(let j=0;j<8;j++){
-    const d=(.24+j*.119)*spread
-    at(c,49-4*j,12+j*7,.62-d,1-j*.064,()=>{
+    const delay=.051*j
+    const feather=gate(t,.79+delay,1.35+delay,2.51+delay,3.18+delay)
+    const flight=pulse(t,1.46+delay,1.77+delay,2.24+delay)
+    const d=(.21+j*.14)*feather-(alt?.3:.17)*flight
+    at(c,49-4*j,12+j*7,.65-d,1-j*.064,()=>{
       shape(c,'M-22 14C104 -13 214 -17 310 -103Q273 7 198 38Q110 78 -22 14Z',j%2?'#f8dfff':'#fff8dd','#ba8bb8',3.6)
       shape(c,'M13 14C138 39 248 -21 299 -88Q244 25 134 43Z','#e0bde5')
       line(c,[[22,15],[124,11],[213,-16]],gold,2)
@@ -154,12 +220,12 @@ function dawn(c,{t,plan}){
   const rise=gate(t,.48,1.71,2.54,3.7)
   if(!rise)return
   tint(c,rise,()=>{
-    const y=431-rise*108+(plan.alt?63*Math.cos(3*t)*rise:0)
+    const y=425-rise*94+(plan.alt?68*pulse(t,1.18,1.73,2.04)-55*pulse(t,1.92,2.36,2.87):0)
     glow(c,841,y,489,'#ffe37c',.96)
     rays(c,841,y,530,t,gold,24)
     at(c,841,y,0,.28+.72*rise,()=>{
       seal(c,0,0,161,t*.6,'#fff4b1',gold,10)
-      for(const sign of [-1,1])wing(c,sign,t,.92+.3*rise)
+      for(const sign of [-1,1])wing(c,sign,t,plan.alt)
       oval(c,0,0,88,88,'#853f5d',gold,7)
       oval(c,0,0,74,74,'#431d52','#ffefb6',3)
       knight(c,0,19,2.91)
@@ -178,44 +244,58 @@ function dawn(c,{t,plan}){
     }
   })
 }
-function crown(c,{t,plan}){
+function crown(c,{t,plan,release}){
   const rise=gate(t,.62,1.57,2.63,3.72)
   tint(c,rise,()=>{
     const x=835,y=322
     glow(c,x,y,596,'#8c2fff',.76)
-    for(let j=0;j<4;j++){
+    const joins=[[-102,74],[-147,-61],[-68,3],[0,-139],[68,3],[147,-61],[102,74]]
+    const times=plan.alt?[.89,1.07,1.17,1.39,1.485,1.644,1.712]:[.83,.992,1.119,1.274,1.41,1.49,1.697]
+    // The conjured points come from seven distinct samples of the hand.
+    // Two arcs of stardust feed the shape, thinning as each point seats.
+    for(let j=0;j<2;j++){
       let prev
-      for(let i=0;i<32;i++){
-        const r=71+i*11
-        const a=j*Math.PI/2+t*(plan.alt?-1:1)+i*.116
+      for(let i=0;i<31;i++){
+        const r=94+Math.pow(i/30,1.36)*322
+        const a=j*Math.PI+t*(plan.alt?-1:1)+i*.161
         const X=x+r*Math.cos(a),Y=y+.63*r*Math.sin(a)
-        if(prev)line(c,[prev,[X,Y]],'#ffc4ff5a',1.25)
+        if(prev)line(c,[prev,[X,Y]],'#ffc4ff5a',1.35)
         prev=[X,Y]
         sparkle(c,X,Y,3+9*noise(j*41+i),i%4?'#ffc9ff':gold,a)
       }
     }
-    at(c,x,y,0,.4+.6*rise,()=>{
+    for(let i=0;i<7;i++){
+      const j=plan.alt?6-i:i
+      const [X,Y]=joins[j]
+      const u=(t-times[i])/.44
+      const path=trajectory(release(times[i]),x+X,y+Y,170*Math.sin(1.72*j),77)
+      streamer(c,path,u,'#c576ff',ivory,.39,6)
+      if(u<0)continue
+      const [cx,cy]=path(u)
+      const seat=pulse(u,.78,1,1.42)
+      const radius=15+16*seat
+      glow(c,cx,cy,64,'#ab8cff',.7)
+      sparkle(c,cx,cy,radius,ivory,t*.61)
+      if(i){
+        const old=joins[plan.alt?j+1:j-1],f=ease(u,.68,1)
+        const pts=[[x+old[0],y+old[1]],[x+mix(old[0],X,f),y+mix(old[1],Y,f)]]
+        line(c,pts,'#5ccfff',7);line(c,pts,ivory,2.8)
+      }
+    }
+    at(c,x,y,0,1,()=>{
       seal(c,0,0,213,t*.59,'#e8adff',gold,7)
       rays(c,0,0,314,t,'#ec85ff',17)
+      const lock=ease(t,1.81,2.18)
       if(plan.alt){
-        // Seven stars for the seven ranks. Draw the crown in the night sky.
-        const joins=[[-102,74],[-147,-61],[-68,3],[0,-139],[68,3],[147,-61],[102,74]]
-        const lit=clamp((t-.96)*1.43)
-        const count=Math.ceil(lit*7)
-        for(let i=0;i<7;i++){
-          const [X,Y]=joins[i],next=joins[(i+1)%7]
-          if(i<count){
-            const f=clamp(lit*7-i)
-            const P=[mix(X,next[0],f),mix(Y,next[1],f)]
-            line(c,[[X,Y],P],'#5ccfff',10)
-            line(c,[[X,Y],P],ivory,3)
-          }
-          glow(c,X,Y,73,'#97e9ff',.89)
-          sparkle(c,X,Y,18+5*Math.sin(5*t+i),ivory)
+        if(lock){
+          line(c,[[102,74],[102-204*lock,74]],'#5ccfff',8)
+          line(c,[[102,74],[102-204*lock,74]],ivory,2.7)
+          gem(c,0,4,28*lock,'#7bf4ff',t*.23)
         }
-        gem(c,0,4,28,'#7bf4ff',t*.23)
         return
       }
+      if(!lock)return
+      c.globalAlpha*=lock
       const fill=gradient(c,0,-112,0,87,[[0,'#fff9bf'],[.53,'#ffb91f'],[1,'#cd4b1f']])
       oval(c,0,15,237,66,null,'#f495ff',7,-.24)
       oval(c,0,15,240,72,null,ivory,2,-.24)
@@ -225,7 +305,7 @@ function crown(c,{t,plan}){
       gem(c,0,6,38,'#a752ff')
       for(const i of [-1,1])gem(c,i*76,31,13,'#ff3867')
       for(const [X,Y] of [[0,-145],[151,-61],[-151,-61]])sparkle(c,X,Y,31,ivory,t)
-      sparks(c,0,54,t-1.23,gold,65,291,31,268)
+      sparks(c,0,54,t-2.06,gold,65,291,31,268)
     })
   })
 }

@@ -61,6 +61,9 @@ function resultPose(id,t,plan){
     p.arm+=15*offer
     p.elbow+=39*offer
     p.train+=6*offer-4*bow
+    p.sway+=4*offer-3*bow
+    p.fold+=4*hold(.43,1.35,1.99,2.75)-3*peak(2.15,2.93,3.74)
+    p.tipFold+=4*hold(.6,1.5,2.13,2.9)-2*peak(2.34,3.05,3.8)
     p.magic=.93*offer+.22*bow
     p.rise+=16*offer
     p.blink||=bow>.78
@@ -77,10 +80,14 @@ function resultPose(id,t,plan){
   if(id!==winner){
     // Track the approaching spell and brace before the actual hit.
     const guard=hold(.51,1.55,impact-.18,impact+.1)
-    const hit=peak(impact-.08,impact+.13,impact+.63)
+    const hit=peak(impact,impact+.13,impact+.63)
     const q=play('loss',Math.max(0,t-impact)*1.58)
-    q.shift=-dir*(32*hit+12*up(impact,impact+.55))
-    q.air+=13*jump(impact,impact+.35)
+    q.shift=-dir*(id===10?13:27)*up(impact,impact+.35)
+    q.sway+=4*guard-8*hit
+    q.air+=(id===10?7:18)*jump(impact,impact+.35)
+    q.crouch+=(id===9?2:6)*peak(impact+.32,impact+.41,impact+.72)
+    q.fold+=5*peak(impact+.08,impact+.34,impact+.74)
+    q.tipFold+=5*peak(impact+.2,impact+.51,impact+.93)
     q.arm+=guard*(id===10?10:13)
     q.elbow+=guard*(id===10?4:36)
     q.lean+=3*guard-4*hit
@@ -90,87 +97,223 @@ function resultPose(id,t,plan){
     if(id===10){q.angle-=15*guard;q.lift=.24*guard}
     return q
   }
-  // New full-body winner poses lead into the same resting state as the card.
+  // The fighter leads the effect. Every wind-up holds briefly, then the
+  // shoulders, grip and weapon arrive on successive beats. A delayed fold
+  // (and a later tip) remains in motion after the rigid parts have stopped.
   p.mood='win'
-  const crouch=peak(.12,.54,.92),raise=hold(.45,1.06,2.87,3.71)
-  const cast=hold(1.04,1.5,2.56,3.24),recover=up(2.84,3.82)
-  const swing=peak(1.05,1.49,1.91),echo=peak(1.6,1.96,2.4)
-  const strength=peak(.22,1.73,3.6)
-  p.crouch+=13*crouch+7*peak(2.56,2.83,3.25)
-  p.lean+=4*crouch-5*raise+7*swing-3*recover
-  p.nod+=6*crouch-8*raise+7*swing-4*recover
-  p.arm+=19*raise+12*swing+12*recover
-  p.elbow+=30*raise+28*cast+28*recover
-  p.train+=10*strength-4*echo
-  p.magic=1.2*strength+.46*recover
-  p.glint+=.41*strength
-  p.rise+=22*strength+14*recover
-  p.shift=0
+  const load=peak(.09,.51,.86),finish=up(2.83,3.81)
+  const energy=hold(.21,1.19,2.33,3.56)
+  const salute=hold(.39,1.01,2.61,3.43)
+  const ripple=(start,length,force)=>{
+    const lag=(d,a,b,c)=>peak(start+(a+d)*length,start+(b+d)*length,start+(c+d)*length)
+    p.train+=force*(lag(0,0,.23,.63)-.55*lag(0,.33,.58,.87))
+    p.fold+=force*(lag(.11,0,.23,.63)-.49*lag(.11,.33,.58,.87))
+    p.tipFold+=force*(lag(.23,0,.23,.63)-.45*lag(.23,.33,.58,.87))
+  }
+  p.magic=energy+.26*peak(1.32,1.9,2.94)+.38*finish
+  p.glint+=.42*energy
+  p.blink=false
+  p.nod+=4*load-4*salute-3*finish
+  p.arm+=13*finish;p.elbow+=27*finish
+  p.rise+=11*energy+14*finish
   switch(id){
-    case 0:case 7:{
-      // A low second hop for the fox, a wooden blade raised at the landing.
+    case 0:{
+      // He raises his shoulder impatiently, brings the blade up late
+      // and has to catch it on the way down after his second hop.
+      const lift=hold(.25,.72,.96,1.28)
+      const leap=jump(.54,1.41),again=jump(1.55,2.24)
+      const hit=peak(1.11,1.32,1.69),follow=peak(1.23,1.47,1.91)
+      const flick=peak(1.56,1.77,2.13)
+      p.air+=83*leap+(alt?64:34)*again
+      p.shift=43*leap+23*again
+      p.sway=-7*lift+9*hit+6*flick
+      p.crouch+=16*load+17*peak(1.31,1.45,1.6)+10*peak(2.15,2.29,2.53)
+      p.lean+=6*load-7*lift+12*hit+5*flick-4*finish
+      p.nod+=7*follow-7*flick
+      p.arm+=35*hold(.08,.52,.86,1.32)+20*hit+23*flick+15*salute
+      p.elbow+=39*lift+43*hit+50*flick+22*salute
+      p.angle+=-35*hold(.47,.95,1.11,1.34)+65*peak(1.13,1.4,1.95)
+        +(alt?67:-33)*peak(1.66,1.91,2.36)+20*peak(2.13,2.43,2.85)-11*finish
+      p.lead=14*leap+10*again;p.heel=30*leap+22*again
+      p.blink=leap>.96||peak(1.34,1.45,1.56)>.81
+      ripple(.96,.98,9);ripple(2.11,.87,6)
+      break
+    }
+    case 1:{
+      // Buckler first, then the weight of the body over the front boot.
+      const pull=hold(.23,.71,.94,1.19)
+      const thrust=hold(.9,1.22,1.33,1.67),catchIt=peak(1.62,1.91,2.32)
+      const rebound=peak(1.25,1.46,1.82)
+      const jumpUp=jump(.64,1.23)
+      p.thrown=t>=1.23&&t<impact+.68
+      const catchShield=peak(impact+.57,impact+.69,impact+1.05)
+      p.air=36*jumpUp;p.shift=21*jumpUp
+      p.heel=21*jumpUp;p.lead=11*jumpUp
+      p.arm+=-23*pull+39*hold(.79,1.13,1.3,1.77)+14*salute+(alt?23:10)*catchIt
+      p.elbow+=-8*pull+41*thrust+15*salute+(alt?29:8)*catchIt
+      p.sway=-8*pull+10*thrust-4*rebound-7*catchShield
+      p.lean+=-6*pull+12*peak(1.02,1.28,1.64)-5*rebound+4*catchIt
+      p.crouch+=13*load+15*peak(1.13,1.26,1.59)+6*catchIt
+      p.angle+=-21*pull+25*thrust-14*rebound+(alt?19:-12)*catchIt
+      p.nod+=4*rebound-4*catchIt+7*catchShield
+      p.elbow+=24*catchShield;p.arm+=12*catchShield
+      ripple(.96,.87,10);ripple(1.79,.8,6)
+      break
+    }
+    case 2:{
+      // First cut winds through the belt. The return stroke goes up.
+      const draw=hold(.13,.74,1.02,1.22),turn=hold(.96,1.22,1.44,1.87)
+      const cut=hold(1.12,1.38,1.62,1.86),back=hold(1.62,1.85,2.08,2.54)
+      const hop=jump(.93,1.59)
+      p.air+=24*hop;p.shift=32*hop;p.heel=19*hop;p.lead=6
+      p.crouch+=11*load+8*peak(1.47,1.63,1.86)
+      p.sway=-9*draw+11*turn-4*back
+      p.lean+=-8*draw+14*turn-6*back-3*finish
+      p.nod+=-4*draw+6*turn-4*back
+      p.arm+=20*draw+47*hold(1.01,1.28,1.49,1.87)+27*back+9*salute
+      p.elbow+=64*draw+15*cut+59*back+17*salute
+      p.angle+=-32*draw+(alt?92:110)*cut-(alt?30:18)*back+9*peak(2.25,2.58,2.93)-10*finish
+      ripple(1.03,.97,7);ripple(1.64,1.07,-6)
+      break
+    }
+    case 3:{
+      const brace=hold(.18,.52,.73,1.04)
+      const plant=peak(.94,1.23,1.56),order=hold(1.47,1.86,2.19,2.7)
+      p.sway=-6*brace+7*plant+4*order
+      p.lean+=-4*brace+6*plant+3*order-3*finish
+      p.crouch+=9*load+12*plant+5*peak(1.69,1.88,2.17)
+      p.arm+=13*salute+18*brace+17*plant+(alt?24:15)*order
+      p.elbow+=27*salute+61*hold(.25,.72,.93,1.19)-28*plant+(alt?21:38)*order
+      p.angle+=-12*brace+6*plant+(alt?14:-8)*order
+      p.nod+=7*plant-3*order
+      ripple(1.06,1.12,7);ripple(1.84,1.32,-4)
+      break
+    }
+    case 4:{
+      const rise=hold(.32,.77,.91,1.24)
+      const cut=hold(.93,1.24,1.44,1.88)
+      const lock=hold(1.57,1.83,2.32,2.91)
+      const float=hold(.52,1.06,2.12,2.53)
+      p.air=39*float;p.shift=36*float;p.lead=4+7*cut;p.heel=12*float
+      p.lean+=3*load-6*rise+11*cut-4*lock-3*finish
+      p.sway=-4*rise+8*cut-4*lock
+      p.crouch+=8*load+8*peak(2.42,2.57,2.8)
+      p.arm+=29*rise+21*cut+(alt?36:15)*lock+13*salute
+      p.elbow+=49*rise+21*salute+(alt?29:50)*lock
+      p.angle+=-24*rise+99*cut+(alt?26:-15)*lock-8*finish
+      p.nod+=6*cut-3*lock
+      p.train+=8*rise-8*lock
+      ripple(.95,.89,8);ripple(1.68,1.02,-6)
+      break
+    }
+    case 5:{
+      const open=hold(.23,.91,1.24,1.88)
+      const beat=peak(1.22,1.55,2.04),hover=hold(.52,1.68,2.65,3.66)
+      const fold=peak(2.61,3.11,3.72)
+      p.air=83*hover+23*beat+(alt?19:9)*peak(2.11,2.4,2.72)
+      p.shift=24*hover;p.heel=14*hover;p.lead=6*hover
+      p.arm+=16*open+18*salute+(alt?28:11)*beat
+      p.elbow+=46*salute+21*open-23*beat+12*fold
+      p.lean+=4*load-5*open+5*beat-2*hover
+      p.crouch+=9*load+8*peak(3.49,3.68,4)
+      p.rise+=33*open+16*hover-9*beat
+      p.angle=5*hover+11*beat-4*fold
+      p.salute=open-beat
+      p.train+=14*open-7*beat+7*hover-8*fold
+      p.fold+=8*hold(.51,1.27,1.52,2.08)-6*peak(2.84,3.32,3.88)
+      p.tipFold+=10*hold(.78,1.48,1.83,2.37)-5*peak(3.08,3.57,4.05)
+      break
+    }
+    case 6:{
+      const hover=hold(.42,1.6,2.68,3.73)
+      const draw=hold(.67,1.01,2.18,2.55)
+      const sign=alt?-1:1
+      const trace=sign*draw*Math.sin(2*Math.PI*(t-.88)/.83)
+      const out=sign*draw*Math.cos(2*Math.PI*(t-.88)/.83)
+      p.air=95*hover+9*peak(.74,1.15,1.52)
+      p.shift=23*hover;p.heel=9*hover;p.lead=5*hover
+      p.arm+=27*salute+13*out+8*trace
+      p.elbow+=37*salute-16*trace
+      p.angle=6*draw+7*out
+      p.lean+=-3*hover+3*out
+      p.crouch+=5*load+7*peak(3.51,3.74,4.1)
+      p.salute=.46*draw+out
+      p.rise+=25*salute-13*trace
+      p.train+=5*hover
+      ripple(.41,1.86,5);ripple(2.26,1.65,-5)
+      break
+    }
+    case 7:{
+      // Pip tucks both legs before the spirit unfurls. His second hop
+      // has a separate landing, and the tip of his brush follows last.
       const first=jump(.55,1.42),second=jump(1.53,2.26)
-      const height=id===7?100:76
-      p.air+=height*(first+second*(alt?.95:.47))
-      p.shift=dir*((id===7?66:39)*first+26*second)
-      p.crouch+=11*peak(1.28,1.44,1.58)
-      p.angle+=-30*raise+76*swing+(alt?71:-22)*echo-11*recover
-      p.elbow+=12*first+16*second
-      p.trail=.92*swing+.7*echo
-      p.train+=(id===7?10:5)*(first-second)
-      p.blink||=first>.94
+      const tuck=hold(.59,.96,1.01,1.2),send=peak(.99,1.18,1.39)
+      const hop=peak(1.56,1.87,2.22),land=peak(1.32,1.46,1.61)
+      p.air+=100*(first+second*(alt?.82:.39))
+      p.shift=-66*first-26*second
+      p.lead=18*first+10*second;p.heel=32*first+22*second
+      p.crouch+=15*load+16*land+11*peak(2.17,2.3,2.54)
+      p.lean+=4*load-8*tuck+9*send+6*land+3*hop
+      p.sway=-6*tuck+6*send
+      p.arm+=19*salute-9*tuck+19*send+15*hop
+      p.elbow+=32*salute+28*tuck+28*peak(1.09,1.26,1.54)+34*hop
+      p.angle+=-21*tuck+55*peak(1.05,1.3,1.58)+(alt?63:-17)*hop-11*finish
+      p.train+=16*first-12*second-7*land
+      p.nod+=5*land+6*peak(2.15,2.34,2.69)
+      p.blink=first>.96||land>.91
+      ripple(1.04,.99,-13);ripple(1.88,1.09,11)
       break
     }
-    case 1:case 3:case 8:{
-      const bash=peak(.81,1.28,1.66),again=peak(1.62,1.95,2.31)
-      p.elbow+=12*raise+12*bash+(alt?20:7)*again
-      p.arm+=-9*raise-10*again
-      p.angle+=-18*crouch+10*bash-14*again
-      p.lean+=6*bash+(alt?9:3)*again
-      if(id===1){p.air+=48*jump(.59,1.35);p.shift=27*jump(.59,1.35)}
-      if(id===3)p.train+=4*echo
-      if(id===8)p.nod+=6*peak(2.52,3.01,3.74)
+    case 8:{
+      const set=hold(.62,1.03,1.17,1.45),drive=hold(1.21,1.5,1.79,2.13)
+      const resist=peak(1.52,1.87,2.27),holdLine=hold(1.8,2.04,2.68,3.39)
+      p.crouch+=8*load+11*set+6*peak(1.48,1.64,1.99)+8*resist
+      p.sway=-9*set+10*drive-4*resist
+      p.lean+=-7*set+8*drive-4*resist-3*finish
+      p.arm+=12*salute-21*set+29*drive+(alt?18:9)*holdLine
+      p.elbow+=35*salute-25*set+18*peak(1.32,1.53,1.87)+(alt?20:5)*holdLine
+      p.nod+=4*set-5*peak(1.41,1.58,1.93)+6*peak(2.53,3.03,3.65)
+      p.angle+=-12*set+11*peak(1.39,1.54,1.8)-6*resist
+      ripple(1.31,1.54,-7);ripple(2.68,1.22,4)
       break
     }
-    case 2:case 4:{
-      const slash=hold(1.04,1.38,1.65,1.98)
-      p.angle+=-24*raise+98*slash+(alt?-14:12)*echo-19*recover
-      p.trail=peak(1,1.27,1.61)+peak(1.63,1.84,2.09)
-      p.lean+=6*slash-3*echo
-      p.elbow+=16*raise-29*slash
-      p.air+=id===4?40*hold(.58,1.28,2.12,2.62):26*jump(.84,1.63)
-      p.shift=44*arc(t,.84,2.06)
-      break
-    }
-    case 5:case 6:case 9:{
-      const hover=hold(.37,1.48,2.76,3.66)
-      const wave=Math.sin((t-.7)*6.1)*hover
-      p.air+=(id===6?99:id===5?87:76)*hover+7*wave
-      p.angle=7*swing+(alt?-1:1)*11*wave
-      p.salute=wave+.5*cast
-      p.rise+=31*raise+14*wave
-      p.train+=id===5?6*hover+5*wave:id===9?-12*raise:2*wave
-      p.elbow-=id===9?13*cast:0
-      p.nod-=3*hover
-      p.shift=dir*25*hover
+    case 9:{
+      const hover=hold(.38,1.53,2.72,3.72)
+      const gather=hold(.58,1.14,1.23,1.61),release=peak(1.38,1.82,2.37)
+      p.shift=16*gather-37*release-14*hover
+      p.air+=75*hover+19*peak(.61,1.34,1.79)-12*peak(1.57,1.99,2.52)
+      p.lean+=-5*gather+6*release-2*hover
+      p.arm+=20*salute-6*gather+14*peak(1.41,1.71,2.27)
+      p.elbow+=24*salute+24*peak(.81,1.36,1.73)-11*peak(1.59,1.9,2.27)
+      p.angle=6+4*gather+(alt?43:34)*hold(1.29,1.72,1.9,2.43)-5*peak(2.24,2.57,3.02)
+      p.nod+=-5*peak(.67,1.25,1.62)+6*peak(1.62,1.94,2.4)
+      p.rise+=19*hover+14*gather
+      p.salute=gather-release
+      p.train-=7*gather
+      ripple(1.36,1.41,8);ripple(2.7,1.3,-4)
       break
     }
     case 10:{
-      // Heavy overhead wind-up → sweeping cut → hold the mace level
-      // toward the opponent → draw it back and plant it beside the boot.
-      const heft=hold(.17,.99,1.05,1.42)
-      const aim=hold(1.22,1.69,2.92,3.74)
-      const cut=peak(1.03,1.42,1.77)
-      const plant=peak(3.55,3.76,4.08)
-      p.arm=39*heft+22*aim+17*cut+6*echo
-      p.elbow=17*heft+10*aim+13*cut
-      p.angle=-153*heft-(alt?74:91)*aim+10*cut-(alt?27*echo:0)
-      p.lift=.18*heft+.1*cut+(alt?.36:.17)*aim
-      p.crouch=-8*heft+10*cut+6*plant
-      p.lean=-5*heft+4.8*cut+1.5*aim
-      p.nod+=-4*heft+5*cut+9*plant
-      p.magic+=.68*cut+.72*plant
-      p.train=3*heft+11*cut+4*aim+7*plant
+      // Hand begins the lift and drives the downswing before the flanges.
+      // Hold at the apex. The head strikes stone on the two armour cues.
+      const high=hold(.24,.96,1.07,1.41)
+      const pull=hold(.13,.84,.99,1.35)
+      const slam=peak(1.09,1.4,1.74)
+      const aim=hold(1.42,1.81,2.93,3.72)
+      const point=hold(1.35,1.72,2.79,3.53)
+      const echo=peak(1.64,1.99,2.46)
+      const plant=peak(3.51,3.72,4.03)
+      p.arm=42*pull+22*point+14*slam+6*echo
+      p.elbow=18*pull+10*point+7*slam
+      p.angle=0-155*high-(alt?76:91)*aim-(alt?25*echo:0)
+      p.lift=.33*high+(alt?.34:.15)*aim
+      p.crouch=2*pull+17*slam+10*plant
+      p.lean=-5*pull+4.5*slam+1.5*point
+      p.sway=-6*pull+7*slam+4*point
+      p.nod+=-3*pull+9*slam+9*plant
+      p.magic+=.66*slam+.79*plant
+      p.train=3*pull+4*point
+      ripple(1.11,1.38,7);ripple(3.36,.84,6)
       break
     }
   }

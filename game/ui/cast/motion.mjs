@@ -17,12 +17,15 @@ const style=[
 const light=[1,.72,.64,.52,1,.97,1.1,1.12,.67,1.1,1.3]
 export function pose(id,seconds,event,age,variant,armed=true){
   const r=skeletons[id],k=style[id],a=seconds*tau/r.period+id*1.47
-  const wind=Math.sin(a-.64)*.67+Math.sin(a*1.91-1.2)*.33
+  const windAt=lag=>Math.sin(a-.64-lag)*.67+Math.sin((a-lag)*1.91-1.2)*.33
+  const wind=windAt(0)
   const breath=Math.sin(a)
   const resting=k==='fox'?4.2:k==='lord'?2.35:3
   const p={
     lean:Math.sin(a+.5)*.72, crouch:resting*breath, air:id===9?3+Math.cos(a)*3:0,
-    nod:Math.sin(a-.33)*1.7+Math.sin(a/2)*1.1, look:0, train:wind*r.clothAngle,
+    nod:Math.sin(a-.33)*1.7+Math.sin(a/2)*1.1, look:0, train:wind*r.clothAngle*.67,
+    fold:r.clothAngle*(windAt(.58)-wind*.72),tipFold:r.clothAngle*(windAt(1.14)-windAt(.58)*.6),
+    sway:0,heel:k==='fox'?19:12,lead:k==='fox'?13:8,
     arm:(armed?guard[id]:0)+1.8*wind, elbow:(armed?grip[id]:0)+1.4*Math.sin(a-.25),
     angle:blade[id]+2*wind, magic:0, burst:0, lift:0, rise:Math.sin(a)*3,
     glint:.35+.23*Math.sin(1.7*a), blink:seconds>0&&((seconds+id*.87)%(3.6+id%4*.41)<.122),
@@ -54,11 +57,12 @@ export function pose(id,seconds,event,age,variant,armed=true){
       p.magic+=.57*push;p.trail=f(.10,.19,.45)*power
       p.arm+=9*push-5*load
       p.elbow+=17*push
-      p.angle+=17*push-15*load
+      const swing=17*push-15*load
+      p.angle+=k==='guard'||k==='wing'||k==='star'?swing*.25:swing
       if(k==='trainee'||k==='fox')p.air+=7*flight(t,.09,.37)*power
       if(k==='duelist'){p.elbow+=17*load;p.angle-=12*load}
-      if(k==='guard'){p.angle*=.25;p.elbow+=20*push;p.arm-=8*load}
-      if(k==='wing'||k==='star'){p.air+=5*push;p.rise+=12*push;p.angle*=.25}
+      if(k==='guard'){p.elbow+=20*push;p.arm-=8*load}
+      if(k==='wing'||k==='star'){p.air+=5*push;p.rise+=12*push}
       if(event==='strike'){
         if(k==='trainee'||k==='fox')p.air+=13*flight(t,.09,.37)
         if(k==='duelist')p.angle+=24*push-14*load
@@ -67,8 +71,25 @@ export function pose(id,seconds,event,age,variant,armed=true){
       }
       if(k==='lord'){
         p.arm=8*load+5*push;p.elbow=7*push;p.angle=-7*load-12*push;p.lift=.47*load+.14*push
-        p.crouch=-8*load+5*push;p.lean=1.2*push;p.nod+=4*push
+        p.crouch+=-8*load+5*push;p.lean+=1.2*push;p.nod+=4*push
       }
+    }
+    // Give the board actions the same weight shifts and trailing hems.
+    // All transient channels decay before the board returns to idle.
+    const hit=event==='react'
+    const accent=hit?-1:1
+    const lag=f(.16,.32,.56)-.48*f(.32,.51,.69)
+    p.sway+=accent*(k==='lord'?3:5)*f(.04,.23,.62)*power
+    p.fold+=accent*(k==='fox'?11:5)*lag
+    p.tipFold+=accent*(k==='fox'?15:7)*(f(.22,.4,.61)-.4*f(.38,.54,.68))
+    if(!hit){
+      if(k==='guard'){p.arm+=11*f(.04,.17,.35);p.elbow-=13*f(.03,.13,.25)}
+      if(k==='duelist')p.lean+=3.8*f(.04,.14,.38)-2.7*f(.24,.37,.61)
+      if(k==='wing')p.train+=7*f(.01,.18,.45)
+      if(k==='trainee')p.angle+=13*f(.22,.32,.51)-5*f(.32,.51,.66)
+      if(k==='fox')p.train+=11*f(.04,.16,.37)-10*f(.24,.37,.55)
+      if(id===9)p.angle+=7*f(.06,.24,.44)
+      if(id===10)p.angle-=7*f(.2,.29,.49)
     }
     return p
   }
@@ -167,6 +188,10 @@ export function pose(id,seconds,event,age,variant,armed=true){
       p.crouch=3*fall;p.nod+=5*fall;p.train-=3*drop
     }
   }
+  const settleCloth=event==='loss'?f(.17,.48,1.11):f(.21,.74,1.44)
+  p.fold+=r.clothAngle*(settleCloth-.63*f(.83,1.21,1.83))
+  p.tipFold+=r.clothAngle*(f(.34,.9,1.65)-.67*f(1,1.51,2.1))
+  if(event==='loss')p.sway+=-6*f(.02,.24,.65)+4*h(.34,1.1)
   p.magic*=light[id]
   return p
 }

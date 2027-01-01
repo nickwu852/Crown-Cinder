@@ -46,7 +46,7 @@ export function oval(c,x,y,rx,ry,fill,stroke,w=2,a=0,start=0,end=tau){
 // software renderer can otherwise make the impact frame arrive very late.
 const halos=new Map()
 export function glow(c,x,y,r,color,power=1,ry=r){
-  if(power<=0||r<=0||ry<=0)return
+  if(c.unlit||power<=0||r<=0||ry<=0)return
   if(!halos.has(color)){
     const canvas=new OffscreenCanvas(160,160)
     const ctx=canvas.getContext('2d')
@@ -62,6 +62,7 @@ export function glow(c,x,y,r,color,power=1,ry=r){
   c.restore()
 }
 export function sparkle(c,x,y,r,color=ivory,angle=0){
+  if(c.unlit)return
   if(r<=0)return
   at(c,x,y,angle,r,()=>shape(c,'M0 -1 L.133 -.17 .86 0 .133 .17 0 1 -.133 .17 -.86 0 -.133 -.17 Z',color))
 }
@@ -78,6 +79,7 @@ export function gradient(c,x,y,X,Y,stops){
   return g
 }
 export function ring(c,x,y,rx,ry,color,t,scale=1){
+  if(c.unlit)return
   oval(c,x,y,rx,ry,null,color,2*scale)
   oval(c,x,y,rx*.93,ry*.93,null,color+'94',1*scale)
   for(let i=0;i<12;i++){
@@ -104,6 +106,7 @@ export function seal(c,x,y,r,t,color,light,sides=8){
   })
 }
 export function sparks(c,x,y,age,color,amount=36,spread=180,seed=0,gravity=310){
+  if(c.unlit)return
   if(age<0||age>1.55)return
   for(let i=0;i<amount;i++){
     const n=i*9+seed
@@ -121,6 +124,7 @@ export function sparks(c,x,y,age,color,amount=36,spread=180,seed=0,gravity=310){
   }
 }
 export function shock(c,x,y,age,color,radius=262){
+  if(c.unlit)return
   if(age<0||age>1)return
   const u=1-(1-age)**3
   tint(c,1-age,()=>{
@@ -132,6 +136,7 @@ export function shock(c,x,y,age,color,radius=262){
   })
 }
 export function rays(c,x,y,r,t,color,n=18){
+  if(c.unlit)return
   at(c,x,y,t*.19,1,()=>{
     const fill=gradient(c,0,0,0,-r,[[0,color+'aa'],[.48,color+'52'],[1,color+'00']])
     for(let i=0;i<n;i++){
@@ -146,6 +151,7 @@ export function rays(c,x,y,r,t,color,n=18){
 // A stream follows a curved flight path. The head and its residue are
 // calculated independently so that a skipped frame never breaks the trail.
 export function streamer(c,point,u,color,light,length=.34,size=8){
+  if(c.unlit)return
   if(u<0||u>1+length)return
   for(let i=20;i>=0;i--){
     const v=u-i*length/21
@@ -172,6 +178,7 @@ export function leaf(c,x,y,a,r,light){
   })
 }
 export function leaves(c,t,alt,front=false){
+  if(c.unlit)return
   for(let i=0;i<(front?18:59);i++){
     const n=i+(front?143:43)
     const u=(t-.39-.98*noise(n*14))/(1.47+1.21*noise(n*6))
@@ -184,6 +191,7 @@ export function leaves(c,t,alt,front=false){
   }
 }
 export function land(c,x,y,t,hue){
+  if(c.unlit)return
   const a=ease(t,0,.26)
   if(t>0&&t<.52){
     tint(c,1-ease(t,.08,.52),()=>{

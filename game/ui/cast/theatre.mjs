@@ -2,6 +2,7 @@ import {btn,icon,mark,pressed,tool,esc} from '../kit.mjs'
 import {realms,ranks} from '../../domain/kingdoms.mjs'
 import {rigFor} from './controller.mjs'
 import {performancePlan,width,height} from './performance.mjs'
+import {playbackClock} from './clock.mjs'
 import {painter} from './scene.mjs'
 import {resultCue,stopResult} from '../sound.mjs'
 
@@ -19,8 +20,9 @@ export function createTheatre(cast){
     cancelAnimationFrame(raf)
     stopResult()
     if(!session)return
-    const {complete,delay,timeout}=session
+    const {complete,delay,timeout,clockTimeout}=session
     clearTimeout(delay)
+    clearTimeout(clockTimeout)
     clearTimeout(timeout)
     session=null
     if(film.open)film.close()
@@ -56,6 +58,7 @@ export function createTheatre(cast){
   }
   function start(s,focus){
     cancelAnimationFrame(raf)
+    clearTimeout(s.clockTimeout)
     const {plan,draw}=s
     s.running=true
     film.dataset.mood=plan.mood
@@ -71,13 +74,23 @@ export function createTheatre(cast){
       film.showModal()
     }
     if(focus)film.querySelector('[data-action="'+focus+'"]'+(focus==='film-mood'?'[aria-pressed=true]':''))?.focus({preventScroll:true})
-    resultCue(plan.mood,plan)
     let previous=-1
-    s.start=performance.now()
+    // The result sting can still be decoding in the play hall. Hold its
+    // first frame until the audio clock is known, with a silent fallback.
+    let waiting=true
+    const go=readAudio=>{
+      if(!waiting||session!==s||s.tick!==tick||!s.running)return
+      waiting=false
+      clearTimeout(s.clockTimeout)
+      const now=performance.now()
+      s.clock=playbackClock(now,readAudio,stopResult)
+      s.suspended=document.hidden?now:null
+      if(!document.hidden)raf=requestAnimationFrame(tick)
+    }
     function tick(now){
-      if(session!==s||!s.running||s.tick!==tick||s.suspended!=null)return
+      if(session!==s||!s.running||s.tick!==tick||waiting||s.suspended!=null)return
       try{
-        const t=Math.min(plan.duration,Math.max(0,(now-s.start)/1000))
+        const t=Math.min(plan.duration,s.clock.read(now))
         if(t-previous>=.016||t===plan.duration){
           render(plan,t)
           progress.style.transform='scaleX('+t/plan.duration+')'
@@ -93,8 +106,12 @@ export function createTheatre(cast){
       }catch(error){fallback(error)}
     }
     s.tick=tick
-    s.suspended=document.hidden?s.start:null
-    if(!document.hidden)raf=requestAnimationFrame(tick)
+    s.clock=null
+    s.suspended=null
+    s.clockTimeout=setTimeout(()=>{
+      if(waiting&&session===s&&s.tick===tick){stopResult();go()}
+    },220)
+    resultCue(plan.mood,plan).then(go,()=>go())
   }
   function fallback(error){
     console.warn('Ending unavailable',error.message)
@@ -122,9 +139,11 @@ export function createTheatre(cast){
       s.suspended=performance.now()
       cancelAnimationFrame(raf)
     }else if(s.suspended!=null){
-      s.start+=performance.now()-s.suspended
       s.suspended=null
-      raf=requestAnimationFrame(s.tick)
+      if(s.clock){
+        s.clock.resume(performance.now())
+        raf=requestAnimationFrame(s.tick)
+      }
     }
   })
   return {

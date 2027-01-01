@@ -1,3 +1,4 @@
+import {trajectory} from './flight.mjs'
 import {mix,clamp,ease,gate} from './performance.mjs'
 import {tau,ivory,gold,at,tint,line,shape,noise,oval,sparkle,seal,sparks,glow,shock,gradient,streamer} from './effects.mjs'
 
@@ -115,8 +116,32 @@ function cracks(c,x,y,t){
   })
 }
 export function barrage(c,scene){
-  const {t,plan,target}=scene,{alt,impact}=plan
+  const {t,plan,contact,release}=scene,{alt,impact}=plan
   eclipse(c,t,alt)
+  // Each tremor remains planted where the lower flange struck. The air
+  // between the two hits is deliberately still around the boots.
+  for(const beat of [1.41,3.72]){
+    const age=t-beat
+    if(age<0||age>.95)continue
+    const x=release(beat).tip.x,y=contact.floor
+    const size=beat===1.41?1:.74
+    tint(c,1-ease(age,.13,.83),()=>{
+      at(c,x,y,0,size,()=>cracks(c,0,0,age))
+      glow(c,x,y,106,red,1-ease(age,.06,.36),24)
+    })
+    sparks(c,x,y,age,amber,37,212,19,619)
+    shock(c,x,y,age,'#ff9635',173*size)
+    for(let i=0;i<8;i++){
+      const v=age/(.35+.35*noise(i))
+      if(v>=1)continue
+      const dx=(i%2?1:-1)*(42+78*noise(i+2))*v
+      const Y=y-4*v*(1-v)*(21+42*noise(i+4))
+      at(c,x+dx,Y,v*(2+i),size*(.48+.42*noise(i+9)),()=>{
+        shape(c,'M-9 0L-4 -7 7 -5 11 4 -3 7Z','#54243a','#230e1c',2)
+        shape(c,'M-8 0L-4 -7 7 -5 1 -1Z','#fa7740')
+      })
+    }
+  }
   // Three depths, with the smaller bodies striking behind the bridge.
   for(let i=0;i<23;i++){
     const n=i*27+(alt?5:10)
@@ -133,7 +158,7 @@ export function barrage(c,scene){
     if(i%2)eruption(c,x,y,t-start-seconds,s/35,n)
   }
   // The lead comet travels in front of the castle but behind both fighters.
-  const x=target.x+43,y=target.y-20
+  const x=contact.x+19,y=contact.floor-20
   const u=(t-impact+.88)/.88
   if(u>0&&u<1){
     const pos=alt?1090:847.55
@@ -143,7 +168,7 @@ export function barrage(c,scene){
     glow(c,X,Y,196,'#ff4209',.52)
   }
   eruption(c,x,y,t-impact,1.48,9)
-  cracks(c,target.x,target.y,t-impact)
+  cracks(c,x,contact.floor,t-impact)
   if(alt){
     for(const i of [0,1,2]){
       const v=(t-impact+.6-i*.17)/.75
@@ -167,8 +192,10 @@ export function castFire(c,scene,tip){
   })
   for(let i=0;i<3;i++){
     const n=i-1
-    streamer(c,u=>[mix(x,847,u)+n*27*Math.sin(3*u),mix(y,87,u)-(alt?128:57)*Math.sin(Math.PI*u)+n*30*Math.sin(4*u)],
-      (t-1.53-i*.035)/.36,red,gold,.43,11)
+    const start=1.53+i*.035
+    const path=trajectory(scene.release(start),847,87,(alt?74:45)+n*62,115)
+    streamer(c,path,(t-start)/.36,red,gold,.43,11)
   }
-  sparks(c,x,y,t-1.59,amber,33,112,32)
+  const origin=scene.release(1.59).tip
+  sparks(c,origin.x,origin.y,t-1.59,amber,33,112,32)
 }

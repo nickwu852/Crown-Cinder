@@ -114,6 +114,8 @@ export function stopResult(){
   stopEffects?.(context.currentTime+.17)
   fade(duck.gain,1,.45)
 }
+// Keep the picture on the same clock as the sting and the impacts.
+// A replacement or skipped take invalidates the previous clock.
 export async function resultCue(id,plan){
   if(!prefs.sound||!outcomes.includes(id)||!context)return
   try{
@@ -130,8 +132,10 @@ export async function resultCue(id,plan){
     fade(duck.gain,.2,.08)
     duck.gain.setValueAtTime(.2,now+buffer.duration*.61)
     duck.gain.linearRampToValueAtTime(1,now+buffer.duration)
-    node.start(now+.04)
-    if(plan)cue.stopEffects=performanceEffects(context,gain,plan,now+.04)
+    const downbeat=now+.04
+    node.start(downbeat)
+    if(plan)cue.stopEffects=performanceEffects(context,gain,plan,downbeat)
+    return ()=>serial===stamp&&context.state==='running'?context.currentTime-downbeat:null
   }catch{ /* The score is optional. */ }
 }
 

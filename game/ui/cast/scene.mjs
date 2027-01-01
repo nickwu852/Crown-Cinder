@@ -1,3 +1,4 @@
+import {tracking,trajectory} from './flight.mjs'
 import {drawFigure} from './rig.mjs'
 import {frame,width,height,mix,clamp,ease,pulse,gate,signatures} from './performance.mjs'
 import {ivory,gold,shape,oval,ring,seal,tint,at,glow,line,sparkle,gem,sparks,shock,streamer,leaves,land,noise,rays} from './effects.mjs'
@@ -39,9 +40,11 @@ function drawActor(c,rig,actor,t,plan){
     glow(c,x,y-156-flight,268,hue,shine*.61)
     glow(c,x,y-17,164,hue,shine*.61,42)
   }
-  if(plan.winner===id){
-    if(id===7||id===0){land(c,x,y,t-1.4,hue);land(c,x,y,t-2.23,hue)}
-    if(id===10)shock(c,x-121,y,t-3.68,light,172)
+  if(plan.winner===id&&!c.unlit){
+    if(id===7||id===0){
+      land(c,x,y,t-(id===7?1.42:1.41),hue)
+      land(c,x,y,t-(id===7?2.26:2.24),hue)
+    }
     if([5,6,9].includes(id))for(let i=0;i<13;i++){
       const a=t*3+i*.47
       const X=x+144*Math.sin(a)
@@ -56,16 +59,21 @@ function drawActor(c,rig,actor,t,plan){
   const pins=drawFigure(c,rig,p)
   c.restore()
   const tip=toLocal.transformPoint(pins.tip)
-  if(shine)glow(c,tip.x,tip.y,id===10?85:56,hue,shine*.58)
+  if(shine&&!p.thrown)glow(c,tip.x,tip.y,id===10?85:41,hue,shine*([1,3,8].includes(id)?.1:.25))
   return {tip,hand:toLocal.transformPoint(pins.hand)}
 }
 
-// Join the observed weapon positions into a tapered arc. Store seconds,
-// rather than a fixed number of frames, for displays of different speeds.
-function trail(c,points,t,id){
-  if(points.at(-1)?.t>=t)points.length=0
-  const span=id===10?.245:.172
-  while(points.length&&t-points[0].t>span)points.shift()
+// Join the sampled blade positions into a tapered arc. Its duration
+// in seconds stays constant at different display refresh rates.
+function trail(c,scene){
+  const {t,sample,source:{id}}=scene
+  if(![0,2,4,7,10].includes(id)||t<.12)return
+  const span=id===10?.174:.113
+  const points=[]
+  for(let i=0;i<=9;i++){
+    const when=t-span*(1-i/9)
+    points.push({t:when,...sample(when)})
+  }
   const [hue,light]=lightFor(id)
   const distance=(u,v)=>Math.hypot(u.x-v.x,u.y-v.y)
   for(let j=1;j<points.length;j++){
@@ -75,7 +83,7 @@ function trail(c,points,t,id){
     if(!opacity)continue
     const inner=({tip,hand})=>[mix(tip.x,hand.x,.64),mix(tip.y,hand.y,.64)]
     const point=({tip})=>[tip.x,tip.y]
-    tint(c,.78*opacity,()=>{
+    tint(c,(id===10?.66:.47)*opacity,()=>{
       c.lineCap='butt'
       const path=new Path2D()
       for(const [x,y] of [point(a),point(b),inner(b),inner(a)])path.lineTo(x,y)
@@ -91,7 +99,7 @@ function strike(c,scene){
   const {t,plan,source,target}=scene
   const [color,light]=lightFor(source.id)
   const age=t-plan.impact
-  const x=target.x+target.dir*24,y=target.y-123
+  const {x,y}=scene.contact
   tint(c,pulse(age,-.18,.06,.58),()=>{
     glow(c,x,y,208,color,.83)
     sparkle(c,x,y,88,light,age*2.4)
@@ -101,11 +109,11 @@ function strike(c,scene){
   })
   sparks(c,x,y,age,light,72,358,41,536)
   shock(c,x,target.y,age,color,240)
-  land(c,target.x,target.y,age+.31,color)
+  land(c,target.x,target.y,age-.35,color)
   if(source.id===7)leaves(c,t,plan.alt,true)
 }
 
-function truce(c,scene,pins){
+function truce(c,scene){
   const {plan,t}=scene,x=width/2,y=343
   const {alt}=plan
   const power=gate(t,.78,1.38,2.49,3.26)
@@ -138,59 +146,67 @@ function truce(c,scene,pins){
     sparks(c,x,y,t-1.53,gold,51,290,38,181)
   }
   for(let i=0;i<2;i++){
-    const {x:X,y:Y}=pins[i].tip
     const [hue,light]=lightFor(scene.actors[i].id)
-    const path=u=>[mix(X,x,u),mix(Y,y,u)-(alt?-1:1)*105*Math.sin(Math.PI*u)]
-    streamer(c,path,(t-.56)/.95,hue,light,.54,10)
-    streamer(c,u=>path(1-u),(t-2.04)/.82,hue,light,.4,7)
+    const path=trajectory(scene.release(.56,i),x,y,alt?-176:211,61)
+    const back=trajectory(scene.release(2.86,i),x,y,alt?175:-135,57)
+    streamer(c,path,(t-.56)/.92,hue,light,.54,10)
+    streamer(c,u=>back(1-u),(t-2.04)/.82,hue,light,.4,7)
     shock(c,scene.actors[i].x,plan.floor,t-2.77,light,166)
   }
 }
 
 function project(c,scene,tip){
-  const {t,plan,source,target}=scene
+  const {t,plan,source}=scene
   const [hue,light]=lightFor(source.id)
   if(source.id===10)return castFire(c,scene,tip)
-  // The light starts at the live prop, even during flight.
-  const x=tip.x,y=tip.y
-  const energy=gate(t,.54,1.31,1.81,2.47)
-  glow(c,x,y,88,hue,energy)
-  sparkle(c,x,y,24*energy,ivory,2*t)
-  if([3,5,6,8,9].includes(source.id)){
-    const path=u=>[mix(x,837,u),mix(y,318,u)-82*Math.sin(Math.PI*u)]
-    streamer(c,path,(t-.69)/.77,hue,light,.59,9)
-    if(source.id===8||source.id===9)return
+  // Reflection stays on the prop. Light in flight has its own trajectory.
+  const {x,y}=tip
+  const energy=gate(t,.54,1.23,1.55,2.09)
+  if(![1,3,8].includes(source.id)){
+    glow(c,x,y,58,hue,.43*energy)
+    sparkle(c,x,y,16*energy,ivory,2*t)
+  }
+  if([3,5,8,9].includes(source.id)){
+    const start=source.id===9?.92:source.id===3?.71:.69
+    const path=trajectory(scene.release(start),837,318,151,84)
+    streamer(c,path,(t-start)/(1.46-start),hue,light,.59,9)
+  }
+  if([3,5,6].includes(source.id)){
     for(let i=-1;i<=1;i++){
-      const v=(t-1.64-.055*Math.abs(i))/(plan.impact-1.64)
+      const start=1.64+.055*Math.abs(i)+(source.id===6?.49:0)
+      const v=(t-start)/(plan.impact-start)
       const up=plan.alt&&source.id===5
-      const path=u=>[mix(837,target.x,u)+i*(up?73:0)*Math.sin(Math.PI*u),
-        mix(318,target.y-123,u)+(i*103-(up?217:0))*Math.sin(Math.PI*u)]
+      const path=u=>[mix(837,scene.contact.x,u)+i*(up?73:0)*Math.sin(Math.PI*u),
+        mix(318,scene.contact.y,u)+(i*103-(up?177:0))*Math.sin(Math.PI*u)]
       streamer(c,path,v,hue,light,.49,11)
     }
   }
 }
 
-export function painter(canvas,rigs){
+export function painter(canvas,rigs,mode='full'){
   const c=canvas.getContext('2d')
   if(!c)throw Error('No scene canvas')
-  const tails=[[],[]]
+  // The unlit and pose views are for review captures. They use the live
+  // geometry with no bloom, particles or fabricated in-between frames.
+  c.unlit=mode!=='full'
+  let current,track
   return (plan,seconds)=>{
-    const t=clamp(seconds/plan.duration)*plan.duration
-    const scene=frame(plan,t)
+    if(current!==plan){current=plan;track=tracking(plan,rigs)}
+    const t=Math.min(plan.duration,Math.max(0,seconds))
+    const scene=Object.assign(frame(plan,t),track)
     c.setTransform(canvas.width/width,0,0,canvas.height/height,0,0)
     c.clearRect(0,0,width,height)
     c.lineJoin=c.lineCap='round'
-    stageLight(c,scene)
-    if(!plan.draw)spells[scene.source.id](c,scene)
-    const i=scene.source===scene.hero?0:1
-    if(!plan.draw)trail(c,tails[i],t,plan.winner)
+    if(!c.unlit)stageLight(c,scene)
+    if(!plan.draw&&mode!=='pose')spells[scene.source.id](c,scene)
+    if(!plan.draw&&!c.unlit)trail(c,scene)
     const pins=scene.actors.map((actor,i)=>drawActor(c,rigs[i],actor,t,plan))
-    if(plan.draw)truce(c,scene,pins)
+    if(c.unlit)return pins
+    if(plan.draw)truce(c,scene)
     else{
-      tails[i].push({t,...pins[i]})
-      if(plan.winner===10)sparks(c,pins[i].tip.x,pins[i].tip.y,t-3.66,lightFor(10)[1],21,145,10)
-      project(c,scene,pins[i].tip)
+      project(c,scene,pins[scene.source===scene.hero?0:1].tip)
       strike(c,scene)
     }
+    return pins
   }
 }

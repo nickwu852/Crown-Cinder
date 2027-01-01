@@ -1,7 +1,10 @@
+import {loadItem} from './artifacts.mjs'
+import {focus} from './kinematics.mjs'
+import {lowerBody,drape} from './joints.mjs'
 import {cast,sheets} from '../kit.mjs'
 import {skeletons} from './skeletons.mjs'
 import {drawItem,drawFinish,shine} from './weapons.mjs'
-import {glow,ivory,leaf,oval,sparkle,tint} from './effects.mjs'
+import {glow,ivory,leaf,oval,sparkle,tint,shape} from './effects.mjs'
 
 const atlases=new Map()
 const radians=Math.PI/180
@@ -13,7 +16,7 @@ export async function makeRig(id){
     image.src='art/'+sheets[sheet]+'.png'
     atlases.set(sheet,image.decode().then(()=>image))
   }
-  const image=await atlases.get(sheet)
+  const [image]=await Promise.all([atlases.get(sheet),loadItem(id)])
   const w=x1-x0,h=y1-y0
   const sprite=new OffscreenCanvas(w,h)
   const ctx=sprite.getContext('2d')
@@ -48,7 +51,21 @@ export async function makeRig(id){
     return texture(piece,left,top)
   }
   const crown=take(r.crown),stowed=take(r.stowed),head=take(r.head),mace=take(r.mace)
-  const arm=take(r.arm),train=take(r.train),wing=take(r.wing),legs=take(r.legs)
+  const arm=take(r.arm),train=take(r.train),wing=take(r.wing),legs=id===9?null:take(r.legs)
+  if(id===1){
+    ctx.clearRect(317,194,14,17)
+    ctx.clearRect(466,271,13,12)
+    ctx.clearRect(333,271,15,12)
+  }
+  if(id===4)ctx.clearRect(226,133,7,9)
+  if(id===7)ctx.clearRect(249,157,13,29)
+  if(id===10){
+    // Remove the remaining plate edges behind the detached mace and cuff.
+    ctx.clearRect(38,131,63,166)
+    ctx.clearRect(89,183,54,107)
+    ctx.clearRect(34,300,112,132)
+    ctx.clearRect(146,372,13,48)
+  }
   const chest=texture(sprite,x0,y0)
   return {id,r,height:h/2,foot:[center/2,y1/2],crown,stowed,head,mace,train,wing,arm,legs,chest}
 }
@@ -119,10 +136,8 @@ function foldSmile(c,p){
 // Capture the actual grip and tip in the destination canvas. Effects use
 // these pins after every shoulder, wrist and camera transform.
 function weaponTip(c,id,p){
-  const offset=id===9?[4*Math.sin(p.time*1.9),-102-p.rise*.45]:
-    id===5||id===6?[4+Math.sin(p.time*(id===5?1.4:2.1))*3+12*p.salute,-49-p.rise]:
-    id===1||id===3||id===8?[-4,-6]:[0,id===7?-104:id===0?-124:-148]
-  return c.getTransform().transformPoint({x:offset[0],y:offset[1]})
+  const [x,y]=focus(id,p)
+  return c.getTransform().transformPoint({x,y})
 }
 function arm(c,rig,p,dir,armed){
   const {r,id}=rig
@@ -132,13 +147,26 @@ function arm(c,rig,p,dir,armed){
   // Upper arm, forearm and hand rotate around their own pins.
   turn(c,r.shoulder,-dir*p.arm)
   if(id!==10){
-    fill(c,sx,sy+7,rad*.74,rad*.89,r.armour)
+    // Armour tucked under the sleeve and a short leather cuff at the wrist.
+    fill(c,sx,sy+5,rad*.87,rad*.91,r.armour)
+    c.beginPath();c.moveTo(sx,sy+4);c.lineTo(ex,ey)
+    c.lineCap='round';c.lineWidth=rad*1.49;c.strokeStyle=r.armour;c.stroke()
+    if([4,5,6].includes(id)){
+      // Cuff facing and scallop, visible above the rotating bracer.
+      c.lineWidth=rad*.94
+      c.strokeStyle=id===4?'#0d877d':id===5?'#b4a2ce':'#592aa8';c.stroke()
+      fill(c,sx,sy+9,rad*.95,4,id===4?'#ebceae':'#f4ba53',-.26)
+    }
     rig.arm(c,-Infinity,ey+2)
     fill(c,ex,ey,rad*.82,rad*.75,r.armour)
     turn(c,r.elbow,-dir*p.elbow)
-    rig.arm(c,ey-1,gy-rad*.75)
+    c.beginPath();c.moveTo(ex,ey);c.lineTo(gx,gy)
+    c.lineWidth=rad*1.42;c.strokeStyle=r.armour;c.stroke()
+    rig.arm(c,ey-2,gy-rad*.66)
+    fill(c,gx,gy-rad*.31,rad*.82,rad*.85,r.armour)
   }else{
     // Chain mail behind the gauntlet when the heavy mace comes up.
+    fill(c,161,144,26,18,'#231529',-.51)
     fill(c,156,148,22,15,'#231529',-.31)
     fill(c,157,145,17,10,'#574052',-.31)
     turn(c,r.elbow,-dir*p.elbow)
@@ -169,11 +197,11 @@ function arm(c,rig,p,dir,armed){
   }else if(armed){
     c.scale(dir,1)
     tip=weaponTip(c,id,p)
-    drawItem(c,id,r,p)
+    if(!p.thrown)drawItem(c,id,r,p)
   }
   c.restore()
   if(id===10)rig.arm(c)
-  else if(!armed||!['buckler','heraldry','tower'].includes(r.instrument)){
+  else if(p.thrown||!armed||!['buckler','heraldry','tower'].includes(r.instrument)){
     rig.arm(c,gy-rad*.75-1)
   }
   c.restore()
@@ -220,27 +248,25 @@ export function drawFigure(c,rig,p,armed=true){
   c.save()
   c.translate(-foot[0],-foot[1]-p.air)
   c.imageSmoothingQuality='high'
-  // Boots stay planted except in flight. The actor bends at the belt.
-  if(id!==9){
-    const [x,y]=r.hip
-    fill(c,x-25,y,16,17,r.armour)
-    fill(c,x+27,y,16,17,r.armour)
-  }
-  if(id===10){
-    // The left greave is painted behind the flanges in the atlas. Mirror
-    // the hidden edge from the other greave, anchored to the planted feet.
-    c.save()
-    c.translate(483,0)
-    c.scale(-1,1)
-    c.clip(new Path2D('M258 314L302 312 322 350 316 370 327 394 327 432 258 432Z'))
-    rig.legs(c)
-    c.restore()
-  }
-  rig.legs(c)
+  lowerBody(c,rig,p,dir)
   c.save()
-  c.translate(0,p.crouch)
+  c.translate(dir*p.sway,p.crouch)
   turn(c,r.hip,dir*p.lean)
-  if(id===8)fill(c,556,260,21,61,'#201c53')
+  // Pip’s hind leg originally occluded the base of his brush.
+  if(id===7){
+    c.fillStyle='#612337'
+    c.fill(new Path2D('M222 233L257 222 272 263 258 300 224 281Z'))
+    c.fillStyle='#b13921'
+    c.fill(new Path2D('M236 246L266 228 258 255 270 273 248 283Z'))
+  }
+  if(id===8){
+    // The train clears the front boot when the defender steps back.
+    fill(c,556,256,21,56,'#201c53')
+    c.fillStyle='#171343'
+    c.fill(new Path2D('M454 195L497 203 475 247 451 281 432 270Z'))
+    c.fillStyle='#13277c'
+    c.fill(new Path2D('M456 209L444 273 463 264Z'))
+  }
   if(id===9){
     fill(c,876,107,25,45,'#52277d')
     fill(c,892,148,19,36,'#52277d',-.57)
@@ -252,7 +278,15 @@ export function drawFigure(c,rig,p,armed=true){
     c.fillStyle='#b7a4e0'
     c.fill(new Path2D('M406 167 Q420 142 455 152 Q443 186 418 211 L424 183 Z M523 167 L542 167 Q568 186 548 244 Q535 232 536 197 Z'))
   }
+  if(id===8){
+    // A short fold bridges the two halves of the tunic during the brace.
+    c.fillStyle='#221432'
+    c.fill(new Path2D('M455 219L522 220 537 258 506 260 492 268 466 262 451 258Z'))
+  }
   if(id===10){
+    // Tabard backing between the separate greaves and the belt.
+    c.fillStyle='#211122'
+    c.fill(new Path2D('M176 289L302 287 292 330 268 330 260 355 226 337 204 326 176 329Z'))
     fill(c,163,155,18,18,'#341f34')
     // Folds behind the raised arm. Leave the boot independent of the torso.
     c.fillStyle='#230e21'
@@ -269,15 +303,44 @@ export function drawFigure(c,rig,p,armed=true){
     turn(c,r.pivot,-dir*p.nod)
   }
   turn(c,r.pivot,dir*p.train)
-  rig.train(c)
+  drape(c,rig.train,r.drape,dir*p.fold,dir*p.tipFold)
   c.restore()
   if(rig.wing){
     c.save()
     turn(c,r.wingPivot,-p.train*.82)
-    rig.wing(c)
+    drape(c,g=>{
+      // The wing on the far side was painted around a bent forearm.
+      // Replace the missing pinions in wing space, behind the lifted hand.
+      const feathers=[
+        ['M535 167Q563 164 568 210L575 259 565 289 546 260 534 228Z','#29183f'],
+        ['M536 173Q565 182 570 221L570 262 565 281 544 244Z','#795ba1'],
+        ['M535 174Q560 203 562 254Q544 244 541 213Z','#b4a0e1'],
+        ['M546 184Q565 195 573 235L565 248 551 223Z','#937cc6'],
+        ['M548 184Q571 202 568 236Q556 228 550 209Z','#cfb4e7'],
+        ['M549 180L553 206 561 216 560 200Z','#f3deff']
+      ]
+      for(const [path,fill] of feathers)shape(g,path,fill)
+      rig.wing(g)
+    },[[561,210],[571,257]],-.83*p.fold,-.9*p.tipFold)
     c.restore()
   }
+  if(id===0&&armed){
+    // Edge of the scarf hidden by the wooden sword in its sling.
+    c.fillStyle='#4a172b'
+    c.fill(new Path2D('M72 204L83 199 97 192 113 181 115 191 98 212 91 210Z'))
+    c.fillStyle='#bd1333'
+    c.fill(new Path2D('M79 204L98 194 107 191 99 201 94 207Z'))
+  }
   if(!armed)rig.stowed?.(c)
+  if(id===5||id===6||id===4){
+    // Bound sleeve under the far shoulder, visible when the palm turns up.
+    const [x,y]=r.shoulder
+    const col=id===5?'#b7a7d9':id===6?'#49278a':'#157873'
+    fill(c,x-3,y+5,12,16,r.armour)
+    fill(c,x-5,y+1,10,15,col)
+    c.fillStyle=col
+    c.fill(new Path2D('M'+(x-10)+' '+(y+1)+'l10 3 3 12 -10 3Z'))
+  }
   const [nx,ny]=r.neck
   fill(c,nx,ny+1,id===10?36:26,15,r.cloth)
   rig.chest(c)
@@ -289,7 +352,7 @@ export function drawFigure(c,rig,p,armed=true){
   c.restore()
   if(rig.crown){
     c.save()
-    c.translate(0,-4-p.rise*.5-3*Math.sin(p.phase*1.4))
+    c.translate(0,-4-p.rise*.38-3*Math.sin(p.phase*1.4))
     turn(c,[910,49],-2*Math.sin(p.phase)+p.nod*.27)
     rig.crown(c)
     shine(c,914,49,28,'#ffb537',p.glint*.64+p.magic*.34)
