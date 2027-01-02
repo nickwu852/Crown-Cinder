@@ -25,11 +25,13 @@ export function pose(id,seconds,event,age,variant,armed=true){
     lean:Math.sin(a+.5)*.72, crouch:resting*breath, air:id===9?3+Math.cos(a)*3:0,
     nod:Math.sin(a-.33)*1.7+Math.sin(a/2)*1.1, look:0, train:wind*r.clothAngle*.67,
     fold:r.clothAngle*(windAt(.58)-wind*.72),tipFold:r.clothAngle*(windAt(1.14)-windAt(.58)*.6),
+    hem:2.5*windAt(.94),fringe:2.6*windAt(1.61),
+    open:2.7+2.3*wind,bend:3.3+2.2*Math.sin(a-1.6),
     sway:0,heel:k==='fox'?19:12,lead:k==='fox'?13:8,
     arm:(armed?guard[id]:0)+1.8*wind, elbow:(armed?grip[id]:0)+1.4*Math.sin(a-.25),
     angle:blade[id]+2*wind, magic:0, burst:0, lift:0, rise:Math.sin(a)*3,
     glint:.35+.23*Math.sin(1.7*a), blink:seconds>0&&((seconds+id*.87)%(3.6+id%4*.41)<.122),
-    mood:event, time:seconds, phase:a, trail:0, dark:0, salute:0
+    accent:0,mood:event, time:seconds, phase:a, trail:0, dark:0, salute:0
   }
   if(id===10){p.arm=p.elbow=0;p.angle=0}
   if(!event||age<0)return p
@@ -54,7 +56,8 @@ export function pose(id,seconds,event,age,variant,armed=true){
       p.lean+=3.2*push-2*load;p.nod+=4.7*push-3*load
       p.train+=r.clothAngle*(load-1.2*recover)
       p.crouch+=6*load+3*recover
-      p.magic+=.57*push;p.trail=f(.10,.19,.45)*power
+      p.magic+=.57*push;p.trail=f(.1,.19,.45)*power
+      p.accent=clamp((t-.1)/.35)
       p.arm+=9*push-5*load
       p.elbow+=17*push
       const swing=17*push-15*load
@@ -79,6 +82,13 @@ export function pose(id,seconds,event,age,variant,armed=true){
     const hit=event==='react'
     const accent=hit?-1:1
     const lag=f(.16,.32,.56)-.48*f(.32,.51,.69)
+    // Counterbalance the working hand, then let the elbow settle later.
+    if(id===9){
+      p.hem+=6*accent*lag
+      p.fringe+=7*accent*f(.21,.43,.68)
+    }
+    p.open+=power*((hit?19:27)*f(.066,.24,.56)-7*load)
+    p.bend+=power*((hit?47:34)*f(.01,.145,.4)+12*f(.25,.39,.64))
     p.sway+=accent*(k==='lord'?3:5)*f(.04,.23,.62)*power
     p.fold+=accent*(k==='fox'?11:5)*lag
     p.tipFold+=accent*(k==='fox'?15:7)*(f(.22,.4,.61)-.4*f(.38,.54,.68))
@@ -88,8 +98,28 @@ export function pose(id,seconds,event,age,variant,armed=true){
       if(k==='wing')p.train+=7*f(.01,.18,.45)
       if(k==='trainee')p.angle+=13*f(.22,.32,.51)-5*f(.32,.51,.66)
       if(k==='fox')p.train+=11*f(.04,.16,.37)-10*f(.24,.37,.55)
-      if(id===9)p.angle+=7*f(.06,.24,.44)
-      if(id===10)p.angle-=7*f(.2,.29,.49)
+      const snap=f(.13,.275,.46)
+      const pull=f(.025,.125,.215)
+      if(id===9){
+        p.angle+=(event==='strike'?26:14)*snap-9*pull
+        p.elbow+=21*pull-9*snap
+        p.rise+=15*pull-6*snap
+        p.lean-=3*f(.27,.43,.65)
+      }
+      if(id===6){
+        p.arm+=26*pull+10*snap
+        p.angle+=24*snap-8*pull
+        p.heel+=12*snap
+        p.rise+=12*pull-9*snap
+        p.train+=6*snap
+      }
+      if(id===10){
+        p.angle-=(event==='strike'?18:10)*snap
+        p.arm+=12*pull+5*snap
+        p.lean+=-2.8*pull+2*f(.24,.35,.59)
+        p.nod+=6*f(.2,.31,.5)
+        p.crouch+=8*f(.23,.34,.55)
+      }
     }
     return p
   }
@@ -188,10 +218,20 @@ export function pose(id,seconds,event,age,variant,armed=true){
       p.crouch=3*fall;p.nod+=5*fall;p.train-=3*drop
     }
   }
+  if(event==='loss'){
+    p.open+=23*f(0,.26,.81)+7*h(.23,.83)
+    p.bend+=28*f(.06,.22,.86)+32*h(.51,1.29)
+  }else{
+    const sweep=f(.18,.69,1.53)
+    p.open+=(event==='win'?31:9)*sweep
+    p.bend+=16*h(.3,1.08)+32*f(.27,.99,1.74)
+  }
   const settleCloth=event==='loss'?f(.17,.48,1.11):f(.21,.74,1.44)
   p.fold+=r.clothAngle*(settleCloth-.63*f(.83,1.21,1.83))
   p.tipFold+=r.clothAngle*(f(.34,.9,1.65)-.67*f(1,1.51,2.1))
   if(event==='loss')p.sway+=-6*f(.02,.24,.65)+4*h(.34,1.1)
+  p.hem+=6*settleCloth-.48*p.lean
+  p.fringe+=4*f(.24,.92,1.71)
   p.magic*=light[id]
   return p
 }

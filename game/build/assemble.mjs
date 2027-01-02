@@ -18,7 +18,7 @@ function scenery(){
     ;(()=>{
       const vertexSource=${JSON.stringify(gallery.vertex)}
       const day=${env(gallery.code,gallery.shaders.slice(0,7))}
-      const dusk=${env(source('field.js')+'\n'+source('geometry.js'),night)}
+      const dusk=${env('const skyline='+source('skyline.json')+';\n'+source('field.js')+'\n'+source('geometry.js'),night)}
       ${read('world/stage.js')}
     })()`
 }
@@ -34,6 +34,9 @@ C++ source, scripts and documentation. https://stockfishchess.org/
 Electron ${electronVersion} and Chromium notices are in LICENSE and
 LICENSES.chromium.html next to the game executable.
 
+Wet Pixels • https://github.com/DeadInternetStudios/wet-pixels
+${read('art/magic/WET-PIXELS-LICENSE.txt')}
+${read('art/magic/SPRITE-FUSION-LICENSE.txt')}
 ${labels.map(name=>name+'\n\n'+read('node_modules/'+name+'/LICENSE')).join('\n\n')}`
 }
 export const appPath=path.join(repo,'work','app')
@@ -53,7 +56,7 @@ export async function assemble(out=appPath){
     fs.copyFileSync(base('art',file+'.png'),dest(file==='icon'?'':'art',file+'.png'))
   for(const file of ['main.cjs','preload.cjs'])fs.copyFileSync(base('desktop',file),dest(file))
   fs.copyFileSync(base('ui/index.html'),dest('index.html'))
-  for(const folder of ['art/sheets','score']){
+  for(const folder of ['art/sheets','art/magic','score']){
     fs.mkdirSync(dest(folder),{recursive:true})
     for(const file of fs.readdirSync(base(folder))){
       if(/\.(png|ogg)$/.test(file))fs.copyFileSync(base(folder,file),dest(folder,file))

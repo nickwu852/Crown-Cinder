@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Motion study · Crown &amp; Cinder</title>
+<style>/*fonts*/
+/*style*/</style>
+</head>
+<body>
+<main>
+<header>
+  <h1><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M3 11l10 6L20 5l7 12 10-6-5 18H8ZM9 34h22"/><path d="M20 15l4 6-4 5-4-5Z"/></svg>Crown &amp; Cinder</h1>
+  <span class="divider"></span><span class="label">Motion study</span>
+  <span id="version"></span>
+</header>
+<div class="upper">
+  <section id="stage" aria-label="Motion player">
+    <div id="film"><canvas width="1500" height="620" id="screen" aria-label="Character animation"></canvas><div role="status" id="loading">Preparing the cast…</div></div>
+    <div id="transport">
+      <button id="play" aria-label="Play" title="Play or pause (Space)"></button>
+      <button id="back" aria-label="Previous pose" title="Previous pose (Left arrow)">‹</button>
+      <button id="next" aria-label="Next pose" title="Next pose (Right arrow)">›</button>
+      <input id="scrub" type="range" aria-label="Time in seconds" min="0" max="4.2" step="0.001" value="0">
+      <span id="time">0.00 / 4.20</span>
+      <select id="speed" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option></select>
+      <button id="repeat" aria-pressed="true" aria-label="Loop" title="Loop playback"><svg viewBox="0 0 24 24"><path d="M16 2l3 3-3 3M5 12v-2q0-5 5-5h9M8 22l-3-3 3-3m11-4v2q0 5-5 5H5"/></svg></button>
+    </div>
+    <div id="note"><span id="label"></span><span id="describe"></span></div>
+  </section>
+  <aside>
+    <div class="shortcuts" aria-label="Featured performances">
+      <button data-id="9">Lyra</button><button data-id="10">Varkos</button><button data-id="6">Champion</button>
+    </div>
+    <h2 id="title">Dance of the Spheres</h2>
+    <label>Character<select id="actor"></select></label>
+    <label>Action<select id="action"></select></label>
+    <label id="pair">Opponent<select id="other"></select></label>
+    <div class="switches">
+      <fieldset id="takes"><legend>Take</legend><button id="a">I</button><button id="b">II</button></fieldset>
+      <fieldset id="compare"><legend>Compare</legend><button id="before">Before</button><button id="after">After</button></fieldset>
+    </div>
+    <div id="tools"><label><input id="effects" type="checkbox" checked> Effects</label><label><input id="solo" type="checkbox"> Close-up</label></div>
+  </aside>
+</div>
+<section id="poses">
+  <div class="strip-head"><h2>16 poses</h2><span id="hint">Select a pose to pause there</span><button id="save">Save sheet ↓</button></div>
+  <div id="strip"></div>
+</section>
+<footer><span>Space to play or pause · ← → to step through poses</span><details><summary>Credits</summary><pre><!--notices--></pre></details></footer>
+</main>
+<script>/*script*/</script>
+</body></html>

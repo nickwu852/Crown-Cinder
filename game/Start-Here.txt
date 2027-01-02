@@ -1,5 +1,5 @@
 CROWN & CINDER
-Offline chess for one player   /   Version 1.5.0
+Offline chess for one player   /   Version 1.5.1
 
 On Windows 10 or 11 x64, extract the entire ZIP to a folder, then open
 Crown & Cinder.exe. Keep the resources and other files next to it.
@@ -22,8 +22,9 @@ Match endings
   You win, Draw or a rival victory. Other take changes the scene.
   Choose Back or press Escape to return. Previews use your equipped
   armour and leave your saved match and progress untouched.
-  Look for the Squire’s returning shield, the Paladin’s crystal wave,
-  Pip’s second spirit in Foxfire Trail and the two hits of Varkos’s mace.
+  Select Lyra to see her draw an electric orb from the staff, or
+  Varkos to see the black hole and meteor shower. With the Eternal
+  Champion equipped, choose You win to see the pillar of light.
 
   After a match, press Escape to skip the ending. Choose Replay ending
   for a second take, or Review with Merlin to study the game.

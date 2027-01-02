@@ -1,10 +1,11 @@
+import {loadSpell,stamp} from './spell-art.mjs'
 import {loadItem} from './artifacts.mjs'
 import {focus} from './kinematics.mjs'
 import {lowerBody,drape} from './joints.mjs'
 import {cast,sheets} from '../kit.mjs'
 import {skeletons} from './skeletons.mjs'
 import {drawItem,drawFinish,shine} from './weapons.mjs'
-import {glow,ivory,leaf,oval,sparkle,tint,shape} from './effects.mjs'
+import {glow,ivory,leaf,line,oval,sparkle,tint,shape} from './effects.mjs'
 
 const atlases=new Map()
 const radians=Math.PI/180
@@ -16,7 +17,7 @@ export async function makeRig(id){
     image.src='art/'+sheets[sheet]+'.png'
     atlases.set(sheet,image.decode().then(()=>image))
   }
-  const [image]=await Promise.all([atlases.get(sheet),loadItem(id)])
+  const [image]=await Promise.all([atlases.get(sheet),loadItem(id),loadSpell(id)])
   const w=x1-x0,h=y1-y0
   const sprite=new OffscreenCanvas(w,h)
   const ctx=sprite.getContext('2d')
@@ -51,6 +52,7 @@ export async function makeRig(id){
     return texture(piece,left,top)
   }
   const crown=take(r.crown),stowed=take(r.stowed),head=take(r.head),mace=take(r.mace)
+  const offhand=take(r.offhand?.mask)
   const arm=take(r.arm),train=take(r.train),wing=take(r.wing),legs=id===9?null:take(r.legs)
   if(id===1){
     ctx.clearRect(317,194,14,17)
@@ -67,7 +69,7 @@ export async function makeRig(id){
     ctx.clearRect(146,372,13,48)
   }
   const chest=texture(sprite,x0,y0)
-  return {id,r,height:h/2,foot:[center/2,y1/2],crown,stowed,head,mace,train,wing,arm,legs,chest}
+  return {id,r,height:h/2,foot:[center/2,y1/2],crown,stowed,head,mace,train,wing,arm,offhand,legs,chest}
 }
 function texture(bitmap,x,y){
   return (c,start=-Infinity,end=Infinity)=>{
@@ -138,6 +140,36 @@ function foldSmile(c,p){
 function weaponTip(c,id,p){
   const [x,y]=focus(id,p)
   return c.getTransform().transformPoint({x,y})
+}
+// Cover only the cloth and mail previously hidden behind the near arm.
+function sleeveLining(c,id){
+  if(id===6){
+    shape(c,'M842 207L869 197 882 205 883 245 854 261 849 228Z','#250e5e')
+    shape(c,'M848 210L865 201 866 236 854 248Z','#5c1ba6')
+    shape(c,'M860 241L880 232 880 251 851 260Z','#371279')
+    sparkle(c,857,226,6,'#ffcc60')
+  }else if(id===9){
+    shape(c,'M842 146L853 150 867 190 875 241 844 240 839 178Z','#2d1049')
+    shape(c,'M850 154L861 182 872 225 867 228Z','#7e31b1')
+    line(c,[[840,164],[853,202],[860,237]],'#e9a649',3)
+  }else if(id===10){
+    shape(c,'M284 162L304 154 332 186 339 222 341 279 302 281 278 264 298 199Z','#200f22')
+    shape(c,'M287 167L322 185 334 197 337 223 303 188Z','#8b0e26')
+    shape(c,'M303 211L334 245 339 259 304 235Z','#500d1f')
+  }
+}
+
+function freeArm(c,rig,p,dir){
+  const {shoulder,elbow,radius}=rig.r.offhand
+  c.save()
+  turn(c,shoulder,dir*p.open)
+  // Overlap the cut at the elbow. The fist follows its own delayed arc.
+  fill(c,shoulder[0],shoulder[1]+9,radius*.78,radius*.94,rig.r.armour)
+  rig.offhand(c,-Infinity,elbow[1]+3)
+  fill(c,...elbow,radius*.84,radius*.84,rig.r.armour)
+  turn(c,elbow,-dir*p.bend)
+  rig.offhand(c,elbow[1]-3)
+  c.restore()
 }
 function arm(c,rig,p,dir,armed){
   const {r,id}=rig
@@ -215,13 +247,25 @@ export function drawRig(c,rig,p,armed){
   const scale=size/(2*height)
   c.setTransform(scale,0,0,scale,size/2,c.canvas.height*.90625)
   const pins=drawFigure(c,rig,p,armed)
-  if(armed&&p.mood==='strike'&&p.trail>0)accent(c,rig,p,pins.tip,scale)
+  if(armed&&!c.unlit&&p.mood==='strike'&&p.trail>0)accent(c,rig,p,pins.tip,scale)
 }
 // Keep capture and check effects in the actor's own canvas, away from the board.
 function accent(c,{id,r},p,tip,scale){
   const u=Math.min(1,p.trail)
   c.save()
   c.setTransform(scale,0,0,scale,tip.x,tip.y)
+  // Compact echoes on captures, checks and promotions stay inside
+  // the actor's own surface. The large finales remain in the theatre.
+  if(id===9)tint(c,u,()=>stamp(c,'orb',p.accent,0,0,1.28))
+  if(id===10)tint(c,u,()=>stamp(c,'void',p.accent,0,0,1.35))
+  if(id===6)tint(c,u,()=>{
+    // Terminate the short column in a star, away from the actor crop.
+    const k=.86
+    stamp(c,'pillar',p.accent,0,0,k)
+    glow(c,0,-194*k,45,'#ffb72e',.76,21)
+    oval(c,0,-194*k,29,5,null,ivory,2)
+    sparkle(c,0,-194*k,17,ivory)
+  })
   const shield=[1,3,8].includes(id),spell=[5,6,9,10].includes(id)
   const radius=(shield?47:spell?39:13)+(1-u)*27
   glow(c,0,0,radius*1.85,r.light,u*.43)
@@ -343,7 +387,16 @@ export function drawFigure(c,rig,p,armed=true){
   }
   const [nx,ny]=r.neck
   fill(c,nx,ny+1,id===10?36:26,15,r.cloth)
-  rig.chest(c)
+  if(id===9){
+    drape(c,g=>{
+      sleeveLining(g,id)
+      rig.chest(g)
+    },[[813,183],[813,261]],p.hem,p.fringe)
+  }else{
+    if(rig.offhand)sleeveLining(c,id)
+    rig.chest(c)
+  }
+  if(rig.offhand)freeArm(c,rig,p,dir)
   c.save()
   turn(c,r.neck,dir*p.nod)
   rig.head(c)

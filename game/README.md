@@ -18,6 +18,7 @@ The output is `../dist/Crown-and-Cinder-Windows-x64.zip` and a companion `.sha25
 - `npm run package:linux -- --dir` prepares a Linux x64 test app at `../dist/game-linux`.
 - `npm test` runs rules, coaching, persistence and engine tests. Prepare the native assets for the current OS first so the real-engine test runs.
 - `npm run test:endings` plays both takes of all 12 scenes through the preview and a completed rated match on the packaged Linux test app. It checks the scheduled sound at contact, the saved game and replay isolation. Use `CAPTURE_ENDINGS=1 npm run test:endings` to save frames in `../work/checks`. For a shorter pass, `node tests/endings.mjs 1 4 10` selects the Squire, Paladin and Varkos. The indexes are 0–6 for player ranks, 7–10 for rivals and 11 for the draw.
+- `node tests/poses.mjs` checks 16 poses per action with the packaged desktop game. Run it after `npm run package:linux -- --dir` or `npm run package` on Windows.
 - `node tests/ending-audio.mjs` holds back a decoded result cue across two takes and suspends Web Audio during a replay and a rated result. It checks for delayed playback, scoring and review access.
 - `node tests/ending-frames.mjs` samples the renderer at 30 and 60 fps. It compares pixels at every shared instant, and checks the grip and tip against the joint transforms at every sample. The default canvas is 836 pixels wide. Use `FRAME_WIDTH=1672 node tests/ending-frames.mjs` for full resolution or append the same scene indexes as above. This test checks rendering consistency and does not measure real-time performance.
 - `node tests/release.mjs` independently unpacks the Windows ZIP and checks its checksum, launcher, included licenses and unmodified Stockfish files.
@@ -81,6 +82,22 @@ The review dialogue and personal challenges open an independent board in the Moo
 The first reply can follow the demonstrated line. Afterwards Merlin checks each player move using bounded local searches. If the estimated chances drop significantly or a mating opportunity changes, Merlin shows a strong reply. Otherwise he uses the source difficulty, taking immediate mate when available. Short searches vary by position and hardware. The three diamonds are a practice goal. Forced decisions and example moves earn no credit. A hinted decision or mistake breaks the current run. Takebacks rewind its history.
 
 For focused checks run `node --test tests/guided.test.mjs tests/engine.test.mjs tests/sequence.test.mjs` and, with a packaged desktop build and display, `node tests/mentor.mjs` and `node tests/spotlight.mjs`. These cover both colours, promotions, repetition, retries, caption timing, attack and stalemate examples, live handoff and resuming saved lines with a separate active game.
+
+## Review an animation
+
+From `game/`, run `npm run review:poses` after `npm ci`. Open `../work/motion/Crown-and-Cinder-Motion.html` in a modern browser. Everything the viewer needs is in that file, including every character, even locked forms. It uses the game's renderer on still scenery and has no save access. To add a **Before** switch, use a separate checkout of a compatible earlier version and run `npm run review:poses -- --before /path/to/previous/game/ui`. Use a trusted checkout since this bundles its renderer code.
+
+1. Pick a character, action, opponent and take. The left and right arrows step through 16 review times. The slider can stop anywhere between poses.
+2. Switch **Effects** off and enable **Close-up**. Check the silhouette, shoulder and wrist timing, planted feet, cloth overlap and return to rest. Check both takes. A held pose is deliberate when the secondary movement still makes sense.
+3. Switch the effects back on. Check that release follows the weapon, the target reacts on contact and the effects leave the board readable. **Save sheet** exports a 4 × 4 PNG of the current selection.
+
+[pose-book.mjs](tools/pose-book.mjs) samples important beats such as the two mace contacts exactly. The 16 samples do not limit playback. The packaged `tests/poses.mjs` pass checks 110 character actions and 168 scenes, covering seven ranks, four rivals, three outcomes and two takes. It checks board crops, visible figures and weapon placement. Human review still matters for weight, timing and expression.
+
+### Local effect art
+
+The three sheets under [art/magic](art/magic) were made with [Wet Pixels v0.3.0-alpha.1](https://github.com/DeadInternetStudios/wet-pixels/releases/tag/v0.3.0-alpha.1), which includes [Sprite Fusion Pixel Art VFX](https://www.spritefusion.com/pixel-art-vfx). Both MIT notices are included in the game. The ordinary build uses the checked-in sheets and needs no generator or online service.
+
+To regenerate the sheets, install Wet Pixels for Python with Pillow, set `PYTHONPATH` to the skill's `scripts` directory, then run `npm run art:spells`. On Linux or macOS you can instead point `WET_PIXELS` to your local executable wrapper. The script uses seed 19, validates the sheet grid and writes the three PNGs and their shared metadata. The game samples those cells from the action clock. [cues.mjs](ui/cast/cues.mjs) holds the release, collapse, rain and impact timing. The arena and meteor mask share [the same skyline](world/dusk/skyline.json).
 
 ## Performance and sound
 

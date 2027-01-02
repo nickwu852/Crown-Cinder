@@ -6,6 +6,12 @@ Windows 10 or 11 (x64) · ZIP, 275 MiB · [Release notes](https://github.com/nic
 
 Right-click the ZIP and choose **Extract All**. Open the extracted folder and double-click **Crown & Cinder.exe**. Keep the other files alongside it. This portable build is unsigned.
 
+### [⬇ Spell animation update for v1.5.0 → v1.5.1](updates/Crown-and-Cinder-1.5.1-Update-from-1.5.0.zip?raw=true)
+
+If the title screen says **v1.5.0**, download this **994 KiB** update. [Check the SHA-256](updates/Crown-and-Cinder-1.5.1-Update-from-1.5.0.zip.sha256). Close the game, extract the update separately and copy **Start Here.txt** and the **resources** folder next to your existing EXE. Merge the folders, allow matching files to be replaced and check for **v1.5.1** in the game. The launcher keeps its old file version. Your player save lives separately.
+
+Select **Watch endings** to try the new spells. No art tools or online account are needed. For a frame-by-frame comparison, see the [offline motion viewer](game/README.md#review-an-animation).
+
 ### [⬇ Animation update for v1.4.0 → v1.5.0](https://github.com/nickwu852/Crown-Cinder/raw/refs/heads/main/updates/Crown-and-Cinder-1.5.0-Update-from-1.4.0.zip)
 
 If the game shows **v1.4.0**, use this [188 KiB update](updates/Crown-and-Cinder-1.5.0-Update-from-1.4.0.zip). [Check its SHA-256](updates/Crown-and-Cinder-1.5.0-Update-from-1.4.0.zip.sha256).
@@ -59,11 +65,11 @@ Try **Pip wins → Other take** for *Foxfire Trail*. Look for the smaller fox ru
 
 ![Pip and two fox spirits in Whispering Wood](preview/Game-foxfire.webp)
 
-Ser Aldric braces behind his shield as the towers rise, Lyra sends three planets spinning out of orbit and Varkos cracks the ground with his mace before calling down comets.
+Ser Aldric braces behind his shield as the towers rise. Lyra charges an electric orb on her staff and sends three planets spinning out of orbit. Varkos feeds a black hole with his mace. After it bursts, watch the sky behind the towers for meteors falling from right to left.
 
-![Varkos summoning a comet storm in the Kingdom of Ash](preview/Game-ending.webp)
+![Lyra charging three planets during a 16-pose review](preview/Game-motion.webp)
 
-All seven player ranks have two victories. Watch the Squire catch his shield after its last skip, or follow the Paladin’s sword as it raises a wall of crystals. Both fighters lower their guard and bow in the two draw scenes.
+All seven player ranks have two victories. Watch the Squire catch his shield after its last skip, or follow the Paladin’s sword as it raises a wall of crystals. With the Eternal Champion equipped, choose **You win** to see the crown summon a pillar of light. Both fighters lower their guard and bow in the two draw scenes.
 
 **Esc** skips to the result. **Replay ending** shows the alternate take. To go straight to the result and keep the in-game movement, turn off **Settings → Play endings automatically**. Both options leave the full review with Merlin available.
 

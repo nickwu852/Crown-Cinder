@@ -58,6 +58,8 @@ function resultPose(id,t,plan){
     p.lean+=4*nod+6*bow
     p.nod+=9*nod+13*bow
     p.crouch+=12*bow
+    p.open+=11*offer-8*bow
+    p.bend+=38*offer+62*bow
     p.arm+=15*offer
     p.elbow+=39*offer
     p.train+=6*offer-4*bow
@@ -88,6 +90,8 @@ function resultPose(id,t,plan){
     q.crouch+=(id===9?2:6)*peak(impact+.32,impact+.41,impact+.72)
     q.fold+=5*peak(impact+.08,impact+.34,impact+.74)
     q.tipFold+=5*peak(impact+.2,impact+.51,impact+.93)
+    q.open+=15*guard+21*hit
+    q.bend+=48*guard-6*hit
     q.arm+=guard*(id===10?10:13)
     q.elbow+=guard*(id===10?4:36)
     q.lean+=3*guard-4*hit
@@ -230,17 +234,28 @@ function resultPose(id,t,plan){
       const sign=alt?-1:1
       const trace=sign*draw*Math.sin(2*Math.PI*(t-.88)/.83)
       const out=sign*draw*Math.cos(2*Math.PI*(t-.88)/.83)
-      p.air=95*hover+9*peak(.74,1.15,1.52)
-      p.shift=23*hover;p.heel=9*hover;p.lead=5*hover
-      p.arm+=27*salute+13*out+8*trace
-      p.elbow+=37*salute-16*trace
-      p.angle=6*draw+7*out
-      p.lean+=-3*hover+3*out
-      p.crouch+=5*load+7*peak(3.51,3.74,4.1)
-      p.salute=.46*draw+out
-      p.rise+=25*salute-13*trace
-      p.train+=5*hover
-      ripple(.41,1.86,5);ripple(2.26,1.65,-5)
+      // Draw the stars, draw the open palm back, then bring both hands
+      // down to call the pillar. The lower hem finishes after the boots.
+      const reach=hold(.45,1.09,1.66,2.06)
+      const call=peak(1.61,2.1,2.39)
+      const command=peak(2.07,2.39,3.09)
+      const bow=peak(3.38,3.75,4.18)
+      p.air=94*hover+8*peak(.74,1.15,1.52)-24*command
+      p.shift=(21+12*reach-17*call+35*command)*hover
+      p.heel=hover*(15+15*command);p.lead=hover*(3+10*call)
+      p.arm+=28*salute+21*out+11*trace+40*call-14*command
+      p.elbow+=34*salute-22*trace+26*call-18*command
+      p.angle=5*draw+9*out+36*command
+      p.open+=30*reach+66*call+21*command-9*bow
+      p.bend+=45*reach+31*command+52*finish
+      p.lean+=5*load-5*hover+3*out-8*call+15*command+5*bow
+      p.sway+=-7*load+10*reach+9*command
+      p.nod+=-4*call+6*command+6*bow
+      p.crouch+=12*load+11*bow
+      p.salute=.46*draw+out+.55*command
+      p.rise+=24*salute-14*trace+11*call-28*command
+      p.train+=5*hover+6*call-7*command
+      ripple(.41,1.86,7);ripple(2.13,1.14,8);ripple(3.29,.89,-5)
       break
     }
     case 7:{
@@ -279,18 +294,32 @@ function resultPose(id,t,plan){
     }
     case 9:{
       const hover=hold(.38,1.53,2.72,3.72)
-      const gather=hold(.58,1.14,1.23,1.61),release=peak(1.38,1.82,2.37)
-      p.shift=16*gather-37*release-14*hover
-      p.air+=75*hover+19*peak(.61,1.34,1.79)-12*peak(1.57,1.99,2.52)
-      p.lean+=-5*gather+6*release-2*hover
-      p.arm+=20*salute-6*gather+14*peak(1.41,1.71,2.27)
-      p.elbow+=24*salute+24*peak(.81,1.36,1.73)-11*peak(1.59,1.9,2.27)
-      p.angle=6+4*gather+(alt?43:34)*hold(1.29,1.72,1.9,2.43)-5*peak(2.24,2.57,3.02)
-      p.nod+=-5*peak(.67,1.25,1.62)+6*peak(1.62,1.94,2.4)
-      p.rise+=19*hover+14*gather
-      p.salute=gather-release
-      p.train-=7*gather
-      ripple(1.36,1.41,8);ripple(2.7,1.3,-4)
+      // The eyes lead the lift. Draw the staff back, cast, then recoil
+      // as the three planets break free. The off hand conducts the orbit.
+      const delay=alt?.09:0
+      const gather=hold(.29,.84,.93+delay,1.22+delay)
+      const send=peak(.93+delay,1.21+delay,1.54+delay)
+      const recoil=peak(1.19+delay,1.54+delay,1.84+delay)
+      const release=peak(1.53,1.9,2.37)
+      const land=peak(3.48,3.74,4.14)
+      p.shift=hover*(23*gather-49*send+17*recoil-51*release-10)
+      p.air+=76*hover+24*peak(.47,.99,1.37)+13*recoil-18*release
+      p.lean+=-7*gather+9*send-4*recoil+7*release+4*land
+      p.arm+=24*salute-9*gather+22*send+17*release
+      p.elbow+=25*salute+22*gather-28*send+19*recoil-14*release
+      p.angle+=-8*gather+(alt?39:29)*send+(alt?43:34)*hold(1.45,1.76,1.91,2.41)-6*peak(2.24,2.57,3.02)
+      p.nod+=-6*gather+5*send-3*recoil+6*release+6*land
+      p.open+=14*gather+48*send+40*recoil+31*release+10*land
+      p.bend+=49*gather+9*send+26*recoil+(alt?69:48)*release+35*finish
+      p.crouch+=6*peak(0,.31,.63)+4*land
+      p.rise+=17*hover+9*gather-13*send
+      p.salute=gather-send+recoil-release
+      // The silk initially trails the cast, then passes under the belt
+      // after Lyra has already stopped moving.
+      p.hem+=5*gather-12*peak(1.08+delay,1.33+delay,1.68+delay)+8*recoil-7*release
+      p.fringe+=7*peak(.79,1.11,1.4)-10*peak(1.28+delay,1.55+delay,1.91+delay)+6*land
+      p.train-=8*gather-12*send+8*recoil-9*release
+      ripple(1.01,1.46,9);ripple(2.6,1.39,-6)
       break
     }
     case 10:{
@@ -312,8 +341,21 @@ function resultPose(id,t,plan){
       p.sway=-6*pull+7*slam+4*point
       p.nod+=-3*pull+9*slam+9*plant
       p.magic+=.66*slam+.79*plant
-      p.train=3*pull+4*point
-      ripple(1.11,1.38,7);ripple(3.36,.84,6)
+      const brace=peak(.03,.24,.51)
+      const wrench=peak(.92,1.16,1.39)
+      const release=peak(1.65,alt?2:1.88,2.21)
+      const recoil=peak(1.89,2.24,2.78)
+      const drag=peak(2.61,3.05,3.59)
+      p.open+=17*brace+36*pull+25*wrench+21*slam+55*release+26*drag
+      p.bend+=22*brace+63*pull+9*slam+41*point-34*release+22*recoil+11*finish
+      // Loading passes through the knees. Hip, shoulder and head reverse
+      // in sequence. These accents leave both mace contacts untouched.
+      p.sway+=-13*brace-7*pull+13*wrench+11*release-9*recoil-7*drag
+      p.lean+=2*brace-3*pull+3*wrench+3*release-2.5*recoil-2*drag
+      p.nod+=5*brace-4*pull-6*release+6*recoil+4*drag
+      p.crouch+=13*brace-4*pull+7*wrench-7*release+6*recoil-4*drag
+      p.train=3*pull+4*point-7*brace+8*release-3*drag
+      ripple(1.11,1.38,9);ripple(1.77,1.38,-6);ripple(3.36,.84,6)
       break
     }
   }

@@ -1,5 +1,6 @@
 // Non-musical effects for the visible action. The result score is independent.
 // A single filtered noise buffer supplies rushing air, armour and impacts.
+import {eclipseTime} from './cues.mjs'
 let noise
 export function performanceEffects(ac,bus,plan,start){
   if(!noise||noise.sampleRate!==ac.sampleRate){
@@ -42,12 +43,11 @@ export function performanceEffects(ac,bus,plan,start){
     if(winner===10){
       sweep(1.04,.5,.17,1400,114,.392,side,.18)
       thud(1.41,.45,side)
-      sweep(1.53,.5,.17,580,2273,.145,side,0)
-      for(let i=0;i<5;i++){
-        const pan=alt&&i%2?.5:-.5
-        sweep(1.74+.19*i,.56,.32,1974,231,.092,pan*.23,pan)
-      }
-      sweep(impact-.81,.94,.76,631,143,.54,0,-.56)
+      const burst=eclipseTime(plan)
+      sweep(1.45,burst-1.45,.17,580,2273,.145,side,0)
+      thud(burst,.54,0)
+      for(let i=0;i<5;i++)sweep(burst+.22+.19*i,.56,.32,1974,231,.078,.56,-.48)
+      sweep(burst+.17,.81,.62,631,143,.54,0,-.56)
       if(alt)for(let i=0;i<3;i++)thud(impact+.15+i*.17,.41,-.27+i*.27)
       thud(3.72,.6,side)
     }else if([1,3,8].includes(winner)){

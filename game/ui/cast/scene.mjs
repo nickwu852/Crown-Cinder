@@ -2,7 +2,7 @@ import {tracking,trajectory} from './flight.mjs'
 import {drawFigure} from './rig.mjs'
 import {frame,width,height,mix,clamp,ease,pulse,gate,signatures} from './performance.mjs'
 import {ivory,gold,shape,oval,ring,seal,tint,at,glow,line,sparkle,gem,sparks,shock,streamer,leaves,land,noise,rays} from './effects.mjs'
-import {wood,citadel,stars} from './realms.mjs'
+import {wood,citadel,stars,charge} from './realms.mjs'
 import {barrage,castFire} from './ash.mjs'
 import {heroMagic} from './heroes.mjs'
 
@@ -97,7 +97,7 @@ function trail(c,scene){
 }
 function strike(c,scene){
   const {t,plan,source,target}=scene
-  const [color,light]=lightFor(source.id)
+  const [color,light]=source.id===6?['#ffbc43',ivory]:lightFor(source.id)
   const age=t-plan.impact
   const {x,y}=scene.contact
   tint(c,pulse(age,-.18,.06,.58),()=>{
@@ -166,14 +166,21 @@ function project(c,scene,tip){
     glow(c,x,y,58,hue,.43*energy)
     sparkle(c,x,y,16*energy,ivory,2*t)
   }
-  if([3,5,8,9].includes(source.id)){
-    const start=source.id===9?.92:source.id===3?.71:.69
+  if(source.id===9)charge(c,scene,true)
+  if([3,5,8].includes(source.id)){
+    const start=source.id===3?.71:.69
     const path=trajectory(scene.release(start),837,318,151,84)
     streamer(c,path,(t-start)/(1.46-start),hue,light,.59,9)
   }
-  if([3,5,6].includes(source.id)){
+  if(source.id===6){
+    // Bend a single ribbon from the crown up into the head of the pillar.
+    const v=(t-2.06)/(plan.impact-2.15)
+    const path=u=>[mix(835,scene.contact.x,u),mix(322,0,u)-106*Math.sin(Math.PI*u)]
+    streamer(c,path,v,'#ffb22a',ivory,.64,12)
+  }
+  if([3,5].includes(source.id)){
     for(let i=-1;i<=1;i++){
-      const start=1.64+.055*Math.abs(i)+(source.id===6?.49:0)
+      const start=1.64+.055*Math.abs(i)
       const v=(t-start)/(plan.impact-start)
       const up=plan.alt&&source.id===5
       const path=u=>[mix(837,scene.contact.x,u)+i*(up?73:0)*Math.sin(Math.PI*u),

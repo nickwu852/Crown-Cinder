@@ -1,3 +1,5 @@
+import {stamp} from './spell-art.mjs'
+import {pillarStart} from './cues.mjs'
 import {shard,pennant} from './materials.mjs'
 import {trajectory,skips,shieldFlight} from './flight.mjs'
 import {mix,clamp,gate,ease,pulse} from './performance.mjs'
@@ -244,8 +246,67 @@ function dawn(c,{t,plan}){
     }
   })
 }
-function crown(c,{t,plan,release}){
-  const rise=gate(t,.62,1.57,2.63,3.72)
+// The last star is a cue to open the heavens. The beam lands behind
+// the opponent so their reaction is always visible through the light.
+function pillar(c,{plan,t,contact}){
+  const start=pillarStart(plan),age=t-plan.impact
+  if(age<-.68||age>1.32)return
+  const {x,floor:y}=contact
+  const k=gate(age,-.65,-.14,.49,1.26)
+  const white='#fffcc9'
+  tint(c,k,()=>{
+    const radius=190+12*Math.sin(7*age)
+    glow(c,x,y,326,gold,.9,61)
+    at(c,x,y,0,1,()=>{
+      c.scale(1,.177)
+      seal(c,0,0,radius,t*.94,gold,white,7)
+    })
+    glow(c,x,5,360,'#ffba37',.71,171)
+    for(let i=0;i<7;i++){
+      const dx=44*(i-3)
+      const h=(i%2?152:68)*ease(age,-.56,-.16)
+      line(c,[[x+dx,0],[x+dx*.83,h]],'#ffdb8389',i%2?2:4)
+      sparkle(c,x+dx*.83,h,8+3*(i%2),white)
+    }
+  })
+  const phase=(t-start)/1.5
+  if(phase<0||phase>=1)return
+  const beam=gate(phase,0,.14,.68,.96)
+  const size=(y+22)/194
+  const front=y*(1-clamp(1-5*phase)**2)
+  glow(c,x,front/2,276,'#ff991b',beam*.77,498)
+  if(!stamp(c,'pillar',phase,x,y,size)){
+    tint(c,beam,()=>{
+      const w=72*beam
+      c.fillStyle=gradient(c,x-w,0,x+w,0,[[0,'#ffbe3100'],[.39,white],[.61,white],[1,'#ffbe3100']])
+      c.fillRect(x-w,0,w*2,front)
+    })
+  }
+  // The halo descends through the outer fibres and rebounds at contact.
+  tint(c,beam,()=>{
+    const h=age<=0?front:y-424*ease(age,0,.65)
+    const r=82+64*ease(age,0,.7)
+    oval(c,x,h,r,r*.14,null,gold,4)
+    oval(c,x,h-6,r,r*.14,null,ivory,1.5)
+    glow(c,x,h,232,white,.52,37)
+    if(age>0){
+      for(let j=0;j<25;j++){
+        const n=j*37
+        const u=(age*1.19+noise(n))%1
+        const dx=(j%2?1:-1)*(80+96*noise(n+1))*(1-u*.36)
+        const Y=y-u*495
+        tint(c,Math.sin(u*Math.PI),()=>{
+          line(c,[[x+dx,Y],[x+dx,Y+16]],'#ffdf8b9a',2)
+          sparkle(c,x+dx,Y,6+8*noise(n+4),ivory)
+        })
+      }
+    }
+  })
+  shock(c,x,y,age,'#ffd158',338)
+}
+function crown(c,scene){
+  const {t,plan,release}=scene
+  const rise=gate(t,.62,1.57,2.24,3.12)
   tint(c,rise,()=>{
     const x=835,y=322
     glow(c,x,y,596,'#8c2fff',.76)
@@ -308,5 +369,6 @@ function crown(c,{t,plan,release}){
       sparks(c,0,54,t-2.06,gold,65,291,31,268)
     })
   })
+  pillar(c,scene)
 }
 export const heroMagic=[kindle,buckler,cross,standard,prism,dawn,crown]

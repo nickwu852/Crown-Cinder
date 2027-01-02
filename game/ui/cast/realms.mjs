@@ -1,3 +1,5 @@
+import {orbAt,orbLaunch} from './cues.mjs'
+import {stamp} from './spell-art.mjs'
 import {mix,clamp,pulse,gate,ease} from './performance.mjs'
 import {at,glow,tint,shape,gradient,oval,line,seal,ring,streamer,tau,gold,ivory,gem,sparkle,leaves,noise,sparks,rays} from './effects.mjs'
 
@@ -342,12 +344,48 @@ export function orbitAt(i,s,alt){
   const [x,y]=vec(r*Math.cos(k),b*Math.sin(k))
   return {release,a,x,y,z:Math.sin(k),r,b,col:['#fea54d','#72e6ff','#e584ff'][i]}
 }
-export function stars(c,{t,plan,contact}){
+// The orb first clings to the gem, then launches on the actual wrist
+// tangent. Its electric filaments attach to the three orbiting planets.
+// Draw it over the scepter during the wind-up, behind the planets later.
+export function charge(c,scene,foreground){
+  const {t,plan}=scene
+  if(t<.28||t>=2.45||foreground!==(t<orbLaunch(plan)+.16))return
+  const {path,x,y,v,grow,arrive,launch,size,phase}=orbAt(scene)
+  const active=gate(t,.28,1.05,1.92,2.43)
+  const u=(t-launch)/(arrive-launch)
+  streamer(c,path,u,'#5b44fc','#a1faff',.51,18)
+  glow(c,x,y,130*size,'#5f53ff',.7*active)
+  glow(c,x,plan.floor,84*size,'#36c7ff',.51*active,33)
+  if(!stamp(c,'orb',phase,x,y,size)){
+    const r=size*22*(1-ease(phase,.73,1))
+    oval(c,x,y,r,r,'#30bffe',ivory,3*grow)
+    sparkle(c,x,y,1.53*r,ivory,t*4)
+  }
+  if(v<1)return
+  for(let i=0;i<3;i++){
+    const o=orbitAt(i,t,plan.alt),end=o.release
+    const power=gate(t,arrive-.001,arrive+.062,end,end+.047)
+    if(!power)continue
+    const pts=[]
+    for(let j=0;j<=12;j++){
+      const q=j/12
+      const z=(noise(801*i+14*j+Math.floor(t*24))-.5)*.159*Math.sin(Math.PI*q)
+      pts.push([x+o.x*q-o.y*z,y+o.y*q+o.x*z])
+    }
+    tint(c,power,()=>{
+      line(c,pts,'#3864f9',6)
+      line(c,pts,'#9afeff',2.2)
+    })
+  }
+}
+export function stars(c,scene){
+  const {t,plan,contact}=scene
   const {alt,impact}=plan,x=850,y=326
-  const power=gate(t,.42,1.45,2.79,3.87)
+  const power=gate(t,.85,1.45,2.79,3.87)
   if(!power)return
   const size=.6+.4*power
   const bodies=[],flights=[]
+  const draw=p=>planet(c,p.x,p.y,22+11*p.z,p.col,p.a-.63)
   tint(c,power,()=>{
     glow(c,x,y,523,'#943cff',.56)
     at(c,x,y,0,size,()=>{
@@ -362,20 +400,25 @@ export function stars(c,{t,plan,contact}){
         if(t<release)bodies.push(o)
         else flights.push({i,release})
       }
-      const draw=p=>planet(c,p.x,p.y,22+11*p.z,p.col,p.a-.63)
       bodies.sort((a,b)=>a.z-b.z)
       bodies.filter(p=>p.z<=0).forEach(draw)
-      glow(c,0,0,185,'#ff89f3',.82)
-      if(alt){
-        oval(c,0,0,80,80,ivory,gold,3)
-        oval(c,31,-19,69,69,'#311269',gold,2)
-        sparkle(c,42,-37,36)
-      }else{
-        rays(c,0,0,192,t,gold,13)
-        sparkle(c,0,0,127,gold,-t*.73)
-        sparkle(c,0,0,98,ivory,t*.34)
-        gem(c,0,0,28,'#d066ff')
-      }
+      // The crest becomes visible through the dissipating plasma.
+      tint(c,ease(t,1.9,2.35),()=>{
+        glow(c,0,0,185,'#ff89f3',.82)
+        if(alt){
+          oval(c,0,0,80,80,ivory,gold,3)
+          oval(c,31,-19,69,69,'#311269',gold,2)
+          sparkle(c,42,-37,36)
+        }else{
+          rays(c,0,0,192,t,gold,13)
+          sparkle(c,0,0,127,gold,-t*.73)
+          sparkle(c,0,0,98,ivory,t*.34)
+          gem(c,0,0,28,'#d066ff')
+        }
+      })
+    })
+    charge(c,scene,false)
+    at(c,x,y,0,size,()=>{
       bodies.filter(p=>p.z>0).forEach(draw)
     })
     for(const {i,release} of flights){
@@ -398,7 +441,7 @@ export function stars(c,{t,plan,contact}){
         planet(c,X,Y,(22+11*z)*(1-.46*ease(u,.68,1)),o.col,o.a-.63-u*1.84)
       }
     }
-    for(let i=0;i<78;i++){
+    for(let i=0;i<46;i++){
       const n=i*39
       const a=noise(n)*tau,r=133+510*noise(n+1)
       sparkle(c,x+r*Math.cos(a+t*.22),y+.7*r*Math.sin(a+t*.22),3+6*noise(n+2)*(1+Math.sin(9*t+n)),ivory,a)

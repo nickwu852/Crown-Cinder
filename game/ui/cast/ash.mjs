@@ -1,5 +1,8 @@
+import skyline from '../../world/dusk/skyline.json' with {type:'json'}
+import {stamp} from './spell-art.mjs'
+import {eclipseAt,eclipseTime,rainAt,rainCount} from './cues.mjs'
 import {trajectory} from './flight.mjs'
-import {mix,clamp,ease,gate} from './performance.mjs'
+import {mix,clamp,ease,gate,pulse} from './performance.mjs'
 import {tau,ivory,gold,at,tint,line,shape,noise,oval,sparkle,seal,sparks,glow,shock,gradient,streamer} from './effects.mjs'
 
 const coal='#2f1120',red='#ff4112',amber='#ff971b'
@@ -71,29 +74,76 @@ function eruption(c,x,y,age,size,seed){
     shock(c,0,0,age,gold,154)
   })
 }
-function eclipse(c,t,alt){
-  const open=gate(t,.73,1.66,3.08,3.85)
-  if(open<=0)return
-  const x=847.55,y=83.65
-  tint(c,open,()=>{
-    glow(c,x,y,226,red,.61)
-    seal(c,x,y,65+37*open,t*(alt?-.6:.45),amber,gold,8)
-    for(let i=0;i<23;i++){
-      const a=i*2.4+t*.36
-      const u=(noise(i+5)+t*.84)%1
-      const R=53+100*u
-      const xx=x+Math.cos(a)*R,yy=y+Math.sin(a)*R
-      sparkle(c,xx,yy,3+4*(1-u),amber,a)
+let sky
+function rain(c,t,plan){
+  if(t<=eclipseTime(plan))return
+  if(!sky){
+    sky=new Path2D()
+    for(let i=0;i<skyline.length;i+=2)sky.lineTo(skyline[i],skyline[i+1])
+    sky.closePath()
+  }
+  c.save()
+  c.clip(sky)
+  for(let i=0;i<rainCount;i++){
+    const m=rainAt(plan,t,i)
+    if(!m)continue
+    const {x,y,angle,depth:d,alpha,seed}=m
+    tint(c,alpha*(.51+.46*d),()=>at(c,x,y,angle,d,()=>{
+      const len=82+61*noise(seed)
+      const g=gradient(c,-len,0,0,0,[[0,'#ff632000'],[.55,'#ff562b8c'],[.9,'#ffbb5a'],[1,ivory]])
+      glow(c,-38,0,117,red,.86,18)
+      // Far meteors are points of light. Only the nearer strike has a
+      // visible spinning rock, so they read as different distances.
+      c.beginPath()
+      c.moveTo(-3,-4);c.lineTo(-len,0);c.lineTo(-3,4)
+      c.quadraticCurveTo(7,0,-3,-4)
+      c.fillStyle=g;c.fill()
+      line(c,[[-39,0],[0,0]],'#ffebbb',2.1)
+      oval(c,0,0,4.7,3.1,ivory)
+      glow(c,0,0,26,'#ff961e',.96)
+    }))
+  }
+  c.restore()
+}
+function eclipse(c,t,plan){
+  if(t<.38)return
+  const {x,y,age,phase}=eclipseAt(plan,t)
+  const weight=gate(phase,0,.22,.74,.91)
+  // Pull the eclipse down out of the sky. Sparks spiral inward and the
+  // nearer half of the accretion disk crosses the horizon in the atlas.
+  tint(c,weight,()=>{
+    glow(c,x,y,384,red,.54)
+    glow(c,x,plan.floor,343,red,.41,44)
+    for(let i=0;i<36;i++){
+      const u=(noise(i+9)+t*(.68+.34*noise(i)))%1
+      const a=i*2.4+u*1.6+u**4*2.7
+      const r=100+Math.pow(1-u,1.4)*(232+148*noise(i*6))
+      const dx=Math.cos(a)*r
+      const X=x+dx,Y=y+Math.sin(a)*r*.58-dx*.24
+      tint(c,Math.sin(u*Math.PI),()=>{
+        line(c,[[X,Y],[X+12*Math.sin(a),Y-6*Math.cos(a)]],i%2?amber:gold,1.9)
+      })
     }
-    oval(c,x,y,56,55,'#170c19','#ffcb65',3)
-    oval(c,x,y,59,58,null,red,3)
-    const s=gate(t,1.24,1.81,2.99,3.58)
-    if(s>0)at(c,x,y,0,s,()=>{
-      // Mirror the dark lord's visor on the eclipsed sun.
-      shape(c,'M-39 -19 L0 -6 39 -19 35 -7 6 3 4 27 0 38 -4 27 -6 3 -35 -7Z',amber,gold,2)
-      glow(c,0,0,54,red,.59)
-    })
   })
+  if(!stamp(c,'void',phase,x,y,3+1.37*weight)&&weight>0){
+    tint(c,weight,()=>{
+      oval(c,x,y,98,98,'#0a0414',gold,5)
+      oval(c,x,y,286,32,null,amber,6,-.28)
+    })
+  }
+  const blast=pulse(age,-.095,.025,.38)
+  tint(c,blast,()=>{
+    glow(c,x,y,449,amber,.9)
+    glow(c,x,y,630,ivory,.86,58)
+    sparkle(c,x,y,114,ivory,-.26)
+    glow(c,x,plan.floor,440,amber,.61,56)
+  })
+  tint(c,gate(age,-.04,.03,.11,.51),()=>{
+    const r=54+639*(1-(1-clamp(age/.52))**2)
+    oval(c,x,y,r,r*.43,null,'#ff6624',5,-.23)
+    oval(c,x,y,r*.93,r*.4,null,'#ffedbf',2,-.23)
+  })
+  sparks(c,x,y,age,amber,84,409,38,582)
 }
 function cracks(c,x,y,t){
   if(t<0||t>1.35)return
@@ -117,7 +167,8 @@ function cracks(c,x,y,t){
 }
 export function barrage(c,scene){
   const {t,plan,contact,release}=scene,{alt,impact}=plan
-  eclipse(c,t,alt)
+  rain(c,t,plan)
+  eclipse(c,t,plan)
   // Each tremor remains planted where the lower flange struck. The air
   // between the two hits is deliberately still around the boots.
   for(const beat of [1.41,3.72]){
@@ -142,39 +193,25 @@ export function barrage(c,scene){
       })
     }
   }
-  // Three depths, with the smaller bodies striking behind the bridge.
-  for(let i=0;i<23;i++){
-    const n=i*27+(alt?5:10)
-    const x=130+1430*noise(n),y=190+375*noise(n+1)
-    const vx=(alt?x<836?-1:1:-1)*(116+266*noise(n+2))
-    const start=1.67+1.01*noise(n+3)
-    const seconds=.45+.38*noise(n+4)
-    const u=(t-start)/seconds
-    const s=4+11*noise(n+6)
-    if(u>0&&u<1){
-      const v=.61*u+.39*u*u
-      comet(c,x-vx*(1-u),mix(-50,y,v),s,Math.atan2((y+50)*(.61+.78*u),vx),t,n)
-    }
-    if(i%2)eruption(c,x,y,t-start-seconds,s/35,n)
-  }
   // The lead comet travels in front of the castle but behind both fighters.
   const x=contact.x+19,y=contact.floor-20
-  const u=(t-impact+.88)/.88
+  const {x:origin,y:height,age}=eclipseAt(plan,t)
+  const u=(age-.17)/.71
   if(u>0&&u<1){
-    const pos=alt?1090:847.55
+    const pos=origin
     const dx=x-pos
-    const X=pos+dx*u,Y=83+u*u*(y-83)
-    comet(c,X,Y,16+37*u,Math.atan2(2*u*(y-83),dx),t,83)
+    const X=pos+dx*u,Y=height+u*u*(y-height)
+    comet(c,X,Y,16+37*u,Math.atan2(2*u*(y-height),dx),t,83)
     glow(c,X,Y,196,'#ff4209',.52)
   }
   eruption(c,x,y,t-impact,1.48,9)
   cracks(c,x,contact.floor,t-impact)
   if(alt){
     for(const i of [0,1,2]){
-      const v=(t-impact+.6-i*.17)/.75
+      const v=(t-impact+.52-i*.17)/.67
       const X=588+i*262,Y=554+i*26
-      if(v>0&&v<1)comet(c,X+(1-v)*230,mix(-80,Y,v*v),24,-3.9,t,100+i)
-      eruption(c,X,Y,t-impact-.15-i*.17,1,31+i)
+      if(v>0&&v<1)comet(c,X+(1-v)*364,mix(-80,Y,v*v),15,Math.atan2(2*v*(Y+80),-364),t,100+i)
+      eruption(c,X,Y,t-impact-.15-i*.17,.68,31+i)
     }
   }
 }
@@ -192,9 +229,11 @@ export function castFire(c,scene,tip){
   })
   for(let i=0;i<3;i++){
     const n=i-1
-    const start=1.53+i*.035
-    const path=trajectory(scene.release(start),847,87,(alt?74:45)+n*62,115)
-    streamer(c,path,(t-start)/.36,red,gold,.43,11)
+    const start=1.45+i*.035
+    const end=eclipseTime(plan)-.045
+    const at=eclipseAt(plan,end)
+    const path=trajectory(scene.release(start),at.x,at.y,(alt?74:45)+n*62,115)
+    streamer(c,path,(t-start)/(end-start),red,gold,.36,10)
   }
   const origin=scene.release(1.59).tip
   sparks(c,origin.x,origin.y,t-1.59,amber,33,112,32)
